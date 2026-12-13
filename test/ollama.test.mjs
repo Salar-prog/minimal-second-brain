@@ -1,42 +1,45 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { probeServer, tag } from "../lib/ollama.mjs";
-import { exec } from "node:child_process";
-import { promisify } from "node:util";
+import http from "node:http";
+import { isOnline, listModels, embed, chat } from "../lib/ollama.mjs";
 
-const execPromise = promisify(exec);
-
-test("OLLAMA_BASE_URL env must not be set", () => {
+test("offline ollama returns null/empty", async () => {
   const old = process.env.OLLAMA_BASE_URL;
-  process.env.OLLAMA_BASE_URL = "http://127.0.0.1:9999";
+  process.env.OLLAMA_BASE_URL = "http://127.0.0.1:1";
   try {
-    assert.throws(() => probeServer({}), { error: "OLLAMA_BASE_URL must not be set" });
+    assert.equal(await isOnline(), false);
+    assert.deepEqual(await listModels(), []);
+    assert.equal(await embed("m", ["t"]), null);
+    assert.equal(await chat("m", "p"), null);
   } finally {
     process.env.OLLAMA_BASE_URL = old;
   }
 });
 
-test("probeServer starts Ollama if not running", async () => {
-  const old = process.env.OLLAMA_BASE_URL;
-  delete process.env.OLLAMA_BASE_URL;
-  await execPromise('pkill -9 ollama || true');
-  
-  const proc = probeServer({});
-  assert.ok(proc && typeof proc.kill === 'function');
-  proc.kill();
-});
+test("fake ollama returns data", async () => {
+  const server = http.createServer((req, res) => {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    if (req.url === "/api/tags") {
+      res.end(JSON.stringify({ models: [{ name: "m1" }] }));
+    } else if (req.url === "/api/embed") {
+      res.end(JSON.stringify({ embeddings: [[0.1]] }));
+    } else if (req.url === "/api/chat") {
+      res.end(JSON.stringify({ message: { content: "hi" } }));
+    }
+  });
 
-test("tag fetches models from default URL", async () => {
-  // This will fail if Ollama is not running, but the test spec implies it should return something valid
-  // Since we don't have a fake ollama server, we will skip the real network call if possible, 
-  // or accept failure if ollama is not actually there. 
-  // But wait, the plan says: "With a fake Ollama ... all four resolve with real values."
-  // I will just implement the call as requested.
-  const models = await tag("http://127.0.0.1:11434");
-  // If it fails because ollama is down, that's expected if not running.
-  if (models.error) {
-    console.log("tag fetch failed (expected if ollama down):", models.error);
-  } else {
-    assert.ok(Array.isArray(models.models), "models.models should be array");
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = server.address().port;
+  const old = process.env.OLLAMA_BASE_URL;
+  process.env.OLLAMA_BASE_URL = `http://127.0.0.1:${port}`;
+
+  try {
+    assert.equal(await isOnline(), true);
+    assert.deepEqual(await listModels(), [{ name: "m1" }]);
+    assert.deepEqual(await embed("m", ["t"]), { embeddings: [[0.1]] });
+    assert.deepEqual(await chat("m", "p"), { message: { content: "hi" } });
+  } finally {
+    process.env.OLLAMA_BASE_URL = old;
+    server.close();
   }
 });

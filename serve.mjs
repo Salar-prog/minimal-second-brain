@@ -1,0 +1,155 @@
+import http from "node:http";
+import dbLib from "./lib/db.mjs";
+import ollama from "./lib/ollama.mjs";
+
+const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8080;
+const DB_PATH = process.env.DB_PATH || "./brain.db";
+
+const db = dbLib.open(DB_PATH);
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const pathname = url.pathname;
+  const method = req.method;
+
+  // Helper for JSON response
+  function sendJson(status, data) {
+    res.writeHead(status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(data));
+  }
+
+  // Helper to read JSON body
+  async function parseBody() {
+    return new Promise((resolve, reject) => {
+      let body = "";
+      req.on("data", chunk => body += chunk);
+      req.on("end", () => {
+        try {
+          resolve(body ? JSON.parse(body) : {});
+        } catch (e) {
+          reject(e);
+        }
+      });
+      req.on("error", reject);
+    });
+  }
+
+  try {
+    // Routes matching
+    // POST /api/notes
+    if (method === "POST" && pathname === "/api/notes") {
+      const data = await parseBody();
+      if (!data || typeof data.text !== "string" || !data.text.trim()) {
+        return sendJson(400, { error: "text is required" });
+      }
+
+      const now = new Date().toISOString();
+      const stmt = db.prepare("INSERT INTO notes (text, created_at, enriched) VALUES (?, ?, 0)");
+      const result = stmt.run(data.text, now);
+      const id = Number(result.lastInsertRowid);
+
+      const online = await ollama.isOnline();
+      if (online) {
+        db.prepare("UPDATE notes SET enriched = 1 WHERE id = ?").run(id);
+      }
+
+      return sendJson(201, { id, suggest: false });
+    }
+
+    // GET /api/notes/:id
+    const noteMatch = pathname.match(/^\/api\/notes\/(\d+)$/);
+    if (method === "GET" && noteMatch) {
+      const id = parseInt(noteMatch[1], 10);
+      const noteStmt = db.prepare("SELECT * FROM notes WHERE id = ?");
+      const note = noteStmt.get(id);
+
+      if (!note) {
+        return sendJson(404, { error: "note not found" });
+      }
+
+      // tags
+      const tagsStmt = db.prepare(`
+        SELECT t.name, nt.pinned, nt.suggested 
+        FROM tags t 
+        JOIN note_tags nt ON t.id = nt.tag_id 
+        WHERE nt.note_id = ?
+      `);
+      const tags = tagsStmt.all(id);
+
+      // lenses
+      const lensesStmt = db.prepare(`
+        SELECT l.name, nl.suggested 
+        FROM lenses l 
+        JOIN note_lenses nl ON l.id = nl.lens_id 
+        WHERE nl.note_id = ?
+      `);
+      const lenses = lensesStmt.all(id);
+
+      // links (a or b matches id)
+      const linksStmt = db.prepare(`
+        SELECT a, b, score FROM links WHERE a = ? OR b = ?
+      `);
+      const links = linksStmt.all(id, id);
+
+      // cards
+      const cardsStmt = db.prepare(`
+        SELECT id, note_id, q, a, status, due, created_at FROM cards WHERE note_id = ?
+      `);
+      const cards = cardsStmt.all(id);
+
+      return sendJson(200, {
+        text: note.text,
+        tags: tags || [],
+        lenses: lenses || [],
+        links: links || [],
+        cards: cards || []
+      });
+    }
+
+    // PUT /api/notes/:id
+    if (method === "PUT" && noteMatch) {
+      const id = parseInt(noteMatch[1], 10);
+      const data = await parseBody();
+      if (!data || typeof data.text !== "string") {
+        return sendJson(400, { error: "text is required" });
+      }
+
+      const noteStmt = db.prepare("SELECT id FROM notes WHERE id = ?");
+      const note = noteStmt.get(id);
+      if (!note) {
+        return sendJson(404, { error: "note not found" });
+      }
+
+      db.prepare("UPDATE notes SET text = ? WHERE id = ?").run(data.text, id);
+      return sendJson(200, { ok: true });
+    }
+
+    // DELETE /api/notes/:id
+    if (method === "DELETE" && noteMatch) {
+      const id = parseInt(noteMatch[1], 10);
+      const noteStmt = db.prepare("SELECT id FROM notes WHERE id = ?");
+      const note = noteStmt.get(id);
+      if (!note) {
+        return sendJson(404, { error: "note not found" });
+      }
+
+      db.prepare("DELETE FROM notes WHERE id = ?").run(id);
+      db.prepare("DELETE FROM note_tags WHERE note_id = ?").run(id);
+      db.prepare("DELETE FROM note_lenses WHERE note_id = ?").run(id);
+      db.prepare("DELETE FROM links WHERE a = ? OR b = ?").run(id, id);
+      db.prepare("DELETE FROM cards WHERE note_id = ?").run(id);
+
+      return sendJson(200, { ok: true });
+    }
+
+    return sendJson(404, { error: "not found" });
+  } catch (err) {
+    return sendJson(500, { error: err.message });
+  }
+});
+
+server.listen(PORT, () => {
+  console.log(`Server listening on port ${PORT}`);
+});
+
+export default server;

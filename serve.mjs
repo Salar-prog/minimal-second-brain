@@ -154,6 +154,45 @@ const server = http.createServer(async (req, res) => {
       return handleCreateCard(req, res, id, db, sendJson);
     }
 
+    // GET /api/search
+    if (method === "GET" && pathname === "/api/search") {
+      const q = url.searchParams.get("q");
+      if (!q) return sendJson(200, { mode: "keyword", results: [] });
+      const online = await ollama.isOnline();
+      if (!online) {
+        // keyword search
+        const qWords = q.toLowerCase().split(/[^a-z0-9]+/g).filter(w => w);
+        const notesStmt = db.prepare("SELECT id, text FROM notes");
+        const notes = notesStmt.all();
+        const results = notes.map(note => {
+          const noteWords = note.text.toLowerCase().split(/[^a-z0-9]+/g).filter(w => w);
+          const matches = qWords.filter(qw => noteWords.includes(qw)).length;
+          const score = noteWords.length ? matches / noteWords.length : 0;
+          return { id: note.id, text: note.text, score };
+        }).sort((a, b) => b.score - a.score).slice(0, 10);
+        return sendJson(200, { mode: "keyword", results });
+      } else {
+        // semantic search
+        const models = await ollama.listModels();
+        const model = models.length ? models[0] : "all-minilm:22m";
+        const embedRes = await ollama.embed(model, [q]);
+        if (!embedRes?.embedding) return sendJson(200, { mode: "semantic", results: [] });
+        const queryEmbedding = new Float32Array(embedRes.embedding);
+        const notesStmt = db.prepare("SELECT id, text, embedding FROM notes WHERE embedding IS NOT NULL");
+        const notes = notesStmt.all();
+        const results = notes.map(note => {
+          try {
+            const noteEmbedding = new Float32Array(note.embedding);
+            const score = dbLib.cosine(queryEmbedding, noteEmbedding);
+            return { id: note.id, text: note.text, score };
+          } catch (e) {
+            return { id: note.id, text: note.text, score: 0 };
+          }
+        }).sort((a, b) => b.score - a.score).slice(0, 10);
+        const roundedResults = results.map(r => ({ ...r, score: Math.round(r.score * 10000) / 10000 }));
+        return sendJson(200, { mode: "semantic", results: roundedResults });
+      }
+    }
     return sendJson(404, { error: "not found" });
   } catch (err) {
     return sendJson(500, { error: err.message });

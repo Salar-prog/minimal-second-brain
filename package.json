@@ -1,0 +1,8 @@
+{
+  "name": "second-brain",
+  "type": "module",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test \"test/**/*.test.mjs\""
+  }
+}

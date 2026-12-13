@@ -1,0 +1,78 @@
+<h2>What do you see when the app opens?</h2>
+<p class="subtitle">This decides the app's center of gravity — capturing, recalling, or the daily ritual. The "daily quote + due cards" hook lives in every version; only its prominence changes. Click the layout you'd re-open tomorrow.</p>
+
+<div class="cards">
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div style="display:flex;gap:8px;min-height:230px;font-size:11px">
+        <div style="width:44px;display:flex;flex-direction:column;gap:10px;padding-top:14px">
+          <div style="background:#2b3550;border-radius:6px;padding:6px 8px;color:#e8ecff;font-weight:700">Today</div>
+          <div style="background:#1d2438;border-radius:6px;padding:6px 8px;color:#8ea0c9">Search</div>
+          <div style="background:#1d2438;border-radius:6px;padding:6px 8px;color:#8ea0c9">Cards</div>
+          <div style="background:#1d2438;border-radius:6px;padding:6px 8px;color:#8ea0c9">Graph</div>
+          <div style="background:#1d2438;border-radius:6px;padding:6px 8px;color:#8ea0c9">Domains</div>
+        </div>
+        <div style="flex:1;background:#141826;border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between;color:#8ea0c9"><span>Good evening · Dec 13</span><span style="color:#7dd98f">● Ollama</span></div>
+          <div style="background:#1d2438;border-left:3px solid #e8b45a;border-radius:6px;padding:10px;color:#dfe6f5">
+            <div style="font-size:13px;line-height:1.5">“Strategy is making your opponent's best move your friends' move.”</div>
+            <div style="color:#8ea0c9;margin-top:4px">from your 2026-03-14 strategy note · linked: <span style="color:#e8b45a">#positioning</span> · <span style="color:#e8b45a">#MWR4</span> · view card →</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <div style="flex:1;background:#1d2438;border-radius:6px;padding:8px;color:#8ea0c9">Due: 3 flashcards<br><span style="color:#dfe6f5">“coyote time = 100 ms window” → ?</span></div>
+            <div style="background:#1d2438;border-radius:6px;padding:8px;color:#8ea0c9">Streak: 6 days</div>
+          </div>
+          <div style="background:#10141f;border-radius:6px;padding:8px;color:#5d6b8a">Dump a thought… (Ctrl+K anywhere)</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A · Today ritual</h3>
+      <p>Open = your own words back at you. Daily quote card on top, due flashcards under it, capture one line away. Built for <em>not drifting</em>: every day has something waiting.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div style="min-height:230px;background:#141826;border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:10px;font-size:11px">
+        <div style="display:flex;justify-content:space-between;color:#8ea0c9"><span>Second Brain</span><span style="color:#7dd98f">● Ollama</span></div>
+        <div style="background:#10141f;border:1px solid #2b3550;border-radius:8px;padding:12px;color:#dfe6f5;font-size:13px">Find any thought, in your own words…</div>
+        <div style="display:flex;gap:6px;color:#8ea0c9;flex-wrap:wrap">
+          <span style="background:#1d2438;padding:3px 8px;border-radius:10px">how did I feel about backtracking?</span>
+          <span style="background:#1d2438;padding:3px 8px;border-radius:10px">that MWR4 deadline thing</span>
+          <span style="background:#1d2438;padding:3px 8px;border-radius:10px">why rusten tab-restore matters</span>
+        </div>
+        <div style="background:#1d2438;border-left:3px solid #e8b45a;border-radius:6px;padding:8px;color:#dfe6f5">Today: “Boring infrastructure is a superpower.” — your 2026-11-02 note · 4 cards due</div>
+        <div style="background:#10141f;border-radius:6px;padding:8px;color:#5d6b8a">+ new thought</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B · Recall first</h3>
+      <p>A command bar is the whole app: type a memory in <em>any</em> phrasing, get the note + its links. The quote is a strip, capture is one tap away. Built for <em>the feeling of a brain that remembers</em>.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div style="min-height:230px;background:#141826;border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:11px">
+        <div style="display:flex;justify-content:space-between;color:#8ea0c9"><span>Stream · autosaved 12:04</span><span style="color:#7dd98f">● Ollama</span></div>
+        <div style="background:#10141f;border-radius:6px;padding:10px;color:#dfe6f5;line-height:1.6;min-height:90px">…so the whole point is that if the level keeps the player busy, the level is the tutorial. Don't write it down, make them feel it.<br><span style="color:#5d6b8a">▍</span></div>
+        <div style="display:flex;gap:6px;color:#8ea0c9">
+          <span style="background:#2b3550;color:#dfe6f5;padding:3px 8px;border-radius:10px">#games suggested</span>
+          <span style="background:#2b3550;color:#dfe6f5;padding:3px 8px;border-radius:10px">#level-design suggested</span>
+          <span style="background:#1d2438;padding:3px 8px;border-radius:10px">linked 2 notes</span>
+        </div>
+        <div style="margin-top:auto;display:flex;gap:8px">
+          <div style="background:#2b3550;color:#e8ecff;padding:5px 10px;border-radius:6px;font-weight:700">Thoughts</div>
+          <div style="background:#1d2438;color:#8ea0c9;padding:5px 10px;border-radius:6px">Search</div>
+          <div style="background:#1d2438;color:#8ea0c9;padding:5px 10px;border-radius:6px">Cards</div>
+          <div style="background:#1d2438;color:#8ea0c9;padding:5px 10px;border-radius:6px">Today</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C · Dump first</h3>
+      <p>A single always-on thought stream; saves as you type, suggests tags, links what it can. Everything else behind tabs. Built for <em>zero-friction capture</em> — the habit that feeds the rest.</p>
+    </div>
+  </div>
+</div>

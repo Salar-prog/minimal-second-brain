@@ -142,11 +142,80 @@ const server = http.createServer(async (req, res) => {
       return sendJson(200, { ok: true });
     }
 
+    // Task 7: Confirm
+    if (method === "POST" && pathname.match(/^\/api\/notes\/\d+\/confirm$/)) {
+      const id = parseInt(pathname.split("/")[3], 10);
+      return handleConfirm(req, res, id, db, parseBody, sendJson);
+    }
+
+    // Task 7: Card
+    if (method === "POST" && pathname.match(/^\/api\/notes\/\d+\/card$/)) {
+      const id = parseInt(pathname.split("/")[3], 10);
+      return handleCreateCard(req, res, id, db, sendJson);
+    }
+
     return sendJson(404, { error: "not found" });
   } catch (err) {
     return sendJson(500, { error: err.message });
   }
 });
+
+// Implementation for Task 7
+function handleConfirm(req, res, id, db, parseBody, sendJson) {
+  return parseBody().then(data => {
+    const { lenses = [], tags = [], pinned = [] } = data;
+    
+    const note = db.prepare("SELECT id FROM notes WHERE id = ?").get(id);
+    if (!note) return sendJson(404, { error: "note not found" });
+
+    db.exec("BEGIN TRANSACTION");
+    try {
+      // Lenses
+      for (const name of lenses) {
+        db.prepare("INSERT OR IGNORE INTO lenses (name) VALUES (?)").run(name);
+        const lensId = db.prepare("SELECT id FROM lenses WHERE name = ?").get(name).id;
+        db.prepare(`
+          INSERT INTO note_lenses (note_id, lens_id, suggested) VALUES (?, ?, 0)
+          ON CONFLICT(note_id, lens_id) DO UPDATE SET suggested = 0
+        `).run(id, lensId);
+      }
+
+      // Tags
+      for (const name of tags) {
+        db.prepare("INSERT OR IGNORE INTO tags (name) VALUES (?)").run(name);
+        const tagId = db.prepare("SELECT id FROM tags WHERE name = ?").get(name).id;
+        const isPinned = pinned.includes(tagId) ? 1 : 0;
+        db.prepare(`
+          INSERT INTO note_tags (note_id, tag_id, suggested, pinned) VALUES (?, ?, 0, ?)
+          ON CONFLICT(note_id, tag_id) DO UPDATE SET suggested = 0, pinned = ?
+        `).run(id, tagId, isPinned, isPinned);
+      }
+
+      // Draft card (idempotent)
+      const existingDraft = db.prepare("SELECT id FROM cards WHERE note_id = ? AND status = 'draft' AND q = 'draft' AND a = 'draft'").get(id);
+      if (!existingDraft) {
+        db.prepare("INSERT INTO cards (note_id, q, a, status, created_at) VALUES (?, 'draft', 'draft', 'draft', ?)")
+          .run(id, new Date().toISOString());
+      }
+
+      db.exec("COMMIT");
+      sendJson(200, { ok: true });
+    } catch (e) {
+      db.exec("ROLLBACK");
+      sendJson(500, { error: e.message });
+    }
+  });
+}
+
+function handleCreateCard(req, res, id, db, sendJson) {
+  const note = db.prepare("SELECT id FROM notes WHERE id = ?").get(id);
+  if (!note) return sendJson(404, { error: "note not found" });
+
+  const result = db.prepare("INSERT INTO cards (note_id, q, a, status, created_at) VALUES (?, 'draft', 'draft', 'draft', ?)")
+    .run(id, new Date().toISOString());
+  
+  sendJson(201, { id: Number(result.lastInsertRowid) });
+}
 
 server.listen(PORT, () => {
   console.log(`Server listening on port ${PORT}`);

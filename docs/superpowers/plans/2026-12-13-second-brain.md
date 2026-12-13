@@ -6,7 +6,7 @@
 ## Global Constraints
 
 - Node 24, zero npm dependencies at runtime. Only vendored packages: `ts-fsrs@6.0.1` + `@open-spaced-repetition/srs-kit@1.0.1` (Task 3).
-- Tests: `node --test test/` with `node:test` + `node:assert/strict`. No framework. Tests must pass with Ollama down (point at a dead port via env).
+- Tests: `node --test "test/**/*.test.mjs"` with `node:test` + `node:assert/strict` (glob form — a bare directory arg is broken on Node 24; ratified from Task 1's RED evidence). No framework. Tests must pass with Ollama down (point at a dead port via env).
 - `brain.db` is gitignored; `node_modules/` (vendored) is committed.
 - All routes are JSON. Errors: `{ error: string }` + correct HTTP status.
 - `serve.mjs` reads `OLLAMA_BASE_URL` (default `http://127.0.0.1:11434`) and `PORT` (default `8080`) from env.

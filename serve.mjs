@@ -13,6 +13,8 @@ const db = dbLib.open(DB_PATH);
 // Embed model is settings-driven (default nomic-embed-text); changing it re-queues all notes (spec §4).
 const getEmbedModel = () =>
   db.prepare("SELECT value FROM settings WHERE key = 'embed_model'").get()?.value || "nomic-embed-text";
+const getChatModel = () =>
+  db.prepare("SELECT value FROM settings WHERE key = 'chat_model'").get()?.value || "qwen2.5:1.5b";
 
 // Enrich one note: embed + top-4 semantic links (score >= 0.35) persisted to links (spec §5.1/§5.2).
 // Offline -> { enriched: 0 }; the backfill loop below picks it up when Ollama returns.
@@ -389,10 +391,22 @@ const server = http.createServer(async (req, res) => {
       const today = new Date().toISOString().slice(0, 10);
       const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 
-      // Quote: deterministic verbatim note of the day (weave is post-MVP; Ollama weaving not yet wired).
+      // Quote: deterministic note of the day; online the chat model weaves it into one fresh line,
+      // otherwise it stays verbatim (spec §5.3). One source is within the spec's 1–3 range.
       const notes = db.prepare("SELECT id, text FROM notes").all();
       const picked = verbatimQuote(notes, today);
-      const quote = picked ? { text: picked.text, mode: "verbatim", sources: [{ id: picked.id, text: picked.text }] } : null;
+      let quote = null;
+      if (picked) {
+        const sources = [{ id: picked.id, text: picked.text }];
+        let woven = null;
+        if (await ollama.isOnline()) {
+          const c = await ollama.chat(getChatModel(), "Weave this note into one fresh line of plain text, no preamble, no quotes: " + picked.text);
+          woven = c?.message?.content?.trim() || null;
+        }
+        quote = woven
+          ? { text: woven, mode: "woven", sources }
+          : { text: picked.text, mode: "verbatim", sources };
+      }
 
       // Batch: most-overdue active cards first, seeded fill among the rest (stable per date).
       const row = db.prepare("SELECT value FROM settings WHERE key = 'batch_size'").get();
@@ -418,7 +432,7 @@ const server = http.createServer(async (req, res) => {
       // Record today's ritual (only when there is content, so an empty brain stays streak 0).
       if (quote || batch.length) {
         db.prepare("INSERT OR REPLACE INTO daily_log (date, note_quoted, batch, mode) VALUES (?, ?, ?, ?)")
-          .run(today, picked ? picked.id : null, JSON.stringify(batch), "verbatim");
+          .run(today, picked ? picked.id : null, JSON.stringify(batch), quote ? quote.mode : null);
       }
 
       return sendJson(200, { quote, batch, streak });

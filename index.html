@@ -226,7 +226,7 @@ async function loadToday() {
   if (today.quote) {
     $("quoteWrap").style.display = "";
     $("quoteText").textContent = today.quote.text;
-    $("quoteSrc").textContent = "— source: note #" + today.quote.sources[0].id;
+    $("quoteSrc").textContent = today.quote.mode + " — source: note #" + today.quote.sources[0].id;
   } else $("quoteWrap").style.display = "none";
 
   const list = $("batch");

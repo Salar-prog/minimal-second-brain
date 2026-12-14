@@ -47,6 +47,7 @@ node verify.mjs                 # proves every CLAIM.md clause; exit 0 = all pas
   defaults — matches Anki's shipped behavior). ts-fsrs deprecates it in favor of the
   async `DefaultScheduler` (FSRS-7); upgrading is a `lib/srs.mjs`-only change
   (`newCard`/`grade` signatures stay stable) once the vendored library is bumped.
-- **Quote**: offline quote is a deterministic verbatim note of the day; LLM-weaved
-  quotes are post-MVP.
-- **Post-MVP**: settings + model pickers, LLM-weaved quote (offline stays verbatim).
+- **Quote**: online the chat model weaves today's note into one fresh line (sources
+  cited); offline it degrades to a deterministic verbatim note of the day.
+- **Settings**: `#/settings` — embed/chat model + batch size; changing the embed model
+  queues a background re-embed of all notes (never blocks requests).

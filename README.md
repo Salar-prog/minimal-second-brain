@@ -1,9 +1,9 @@
 # second-brain
 
-![tests](https://github.com/Salar-prog/minimal-second-brain/actions/workflows/ci.yml/badge.svg)
-![license](https://img.shields.io/badge/license-MIT-blue)
-![node](https://img.shields.io/badge/node-%E2%89%A524-green)
-![no-build](https://img.shields.io/badge/build-step-none-informational)
+[![CI](https://github.com/Salar-prog/minimal-second-brain/actions/workflows/ci.yml/badge.svg)](https://github.com/Salar-prog/minimal-second-brain/actions/workflows/ci.yml)
+[![license](https://img.shields.io/badge/license-MIT-blue)](https://github.com/Salar-prog/minimal-second-brain/blob/main/LICENSE)
+[![node](https://img.shields.io/badge/node-%E2%89%A524-green)](https://nodejs.org)
+[![build](https://img.shields.io/badge/build-step-none-informational)](https://github.com/Salar-prog/minimal-second-brain)
 
 **Your thoughts, on your machine.** A local-first second brain: one Node sidecar,
 one portable SQLite file, Ollama for embeddings/chat. No cloud, no API keys, no

@@ -1,66 +1,46 @@
 <!doctype html>
 <template>
   <style>
-    #root { position: absolute; inset: 0; }
-    body { margin: 0; font-family: sans-serif; }
-    .page { width: 920px; min-height: 520px; padding: 40px 32px;
-            background: #171717; color: #ffffff; }
-    h1 { font-family: "Gelasio", Georgia, serif; font-size: 2.5rem;
-         font-weight: 300; line-height: 1.05; letter-spacing: -0.01em; margin: .5rem 0; }
-    .file-card { background: #ffffff; color: #171717; padding: 24px 16px;
-                 border-radius: 8px; max-width: 480px; margin: 0 auto; }
-    .file-info { font-family: "Ubuntu Mono", monospace; font-size: 1rem; line-height: 1.6; }
-    .file-name { font-weight: 600; margin-bottom: 8px; display: block; }
-    .file-desc { margin-top: 12px; opacity: .8; }
-    .outro { margin-top: 32px; text-align: center; }
-    .outro-line { font-family: "Ubuntu Mono", monospace; font-size: 1.2rem; margin: 0 .5rem; }
+    #root { position: absolute; inset: 0; background: #1c273a; color: #ffffff; font-family: Inter, sans-serif; }
+    .page { width: 100%; height: 100%; padding: 64px; display: flex; flex-direction: column; justify-content: center; max-width: 1200px; margin: 0 auto; }
+    .eyebrow { font-size: 14px; font-weight: 700; letter-spacing: 1.75px; text-transform: uppercase; color: #00db75; margin-bottom: 24px; }
+    h1 { font-family: "Space Grotesk", sans-serif; font-size: 3.5rem; font-weight: 500; line-height: 1.15; color: #ffffff; margin-bottom: 24px; letter-spacing: -0.02em; }
+    .file-card { background: #ffffff; color: #161616; padding: 32px; border-radius: 16px; border: 1px solid #d7dbe3; max-width: 600px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+    .file-info { font-family: "Space Mono", monospace; font-size: 14px; line-height: 1.6; }
+    .file-name { font-weight: 700; margin-bottom: 12px; display: block; color: #0055ff; }
+    .outro { margin-top: 64px; text-align: center; }
+    .outro-line { font-family: "Space Mono", monospace; font-size: 1.5rem; color: #00db75; }
   </style>
   <div id="root" data-composition-id="scene4" data-width="1920" data-height="1080">
     <div class="page">
-      <h1 id="title" class="clip" data-start="15.0" data-duration="3.5" style="font-family:Gelasio,Georgia,serif;font-size:2.5rem;font-weight:300;line-height:1.05;letter-spacing:-0.01em;margin:.5rem 0">
-        the whole brain, one portable file
-      </h1>
-      <div class="file-card">
-        <div class="file-name">brain.db</div>
-        <div class="file-info">notes · cards · lenses · links · settings</div>
+      <div class="eyebrow">second-brain · open-source</div>
+      <h1 class="clip" data-start="15.0" data-duration="2.0">Everything you<br>need is here.</h1>
+      <div class="file-card anim">
+        <div class="file-info">
+          <span class="file-name">brain.db</span>
+          <span>portable sqlite3 store</span>
+          <div style="margin-top:16px; color:#343434">Your brain in one file. No migrations, no cloud, no proprietary export. Just move the file to any machine.</div>
+        </div>
       </div>
-      <div class="outro">
-        <div id="outro1" class="outro-line clip" data-start="18.0" data-duration="2.0" style="font-family:Ubuntu Mono,monospace;font-size:1.2rem;margin:0 .5rem">
-          zero cloud · zero keys · zero build step
-        </div>
-        <div id="outro2" class="outro-line clip" data-start="18.5" data-duration="1.5" style="font-family:Ubuntu Mono,monospace;font-size:1.2rem;margin:0 .5rem">
-          github.com/Salar-prog/minimal-second-brain
-        </div>
+      <div class="outro anim">
+        <div class="outro-line">github.com/Salar-prog/minimal-second-brain</div>
       </div>
     </div>
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
-    /* Scene 4 starts at global 15s, runs 5s locally → use local times 0..5
-       All tweens shifted by -15 so they play from local 0..5 instead of global 15..20 */
-    tl.fromTo(
-      "#title",
-      { opacity: 0, y: 24 },
-      { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" },
-      0,
-    );
-    tl.fromTo(
-      "#outro1",
-      { opacity: 0 },
-      { opacity: 1, duration: 0.2, ease: "power2.out" },
-      2.0,
-    );
-    tl.fromTo(
-      "#outro2",
-      { opacity: 0 },
-      { opacity: 1, duration: 0.2, ease: "power2.out" },
-      3.0,
-    );
     tl.fromTo(
       ".file-card",
-      { opacity: 0 },
-      { opacity: 1, duration: 0.25, ease: "power2.out" },
-      2.5,
+      { opacity: 0, y: 32 },
+      { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" },
+      0.5,
+    );
+    tl.fromTo(
+      ".outro",
+      { opacity: 0, y: 24 },
+      { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" },
+      1.0,
     );
     window.__timelines["scene4"] = tl;
   </script>
+</template>

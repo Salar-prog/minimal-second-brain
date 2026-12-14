@@ -6,3 +6,4 @@ brain.db
 tmp/
 brain.db-shm
 brain.db-wal
+testarea/

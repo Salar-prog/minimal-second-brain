@@ -1,53 +1,111 @@
 # second-brain
 
-One portable `brain.db`, one Node 24 sidecar, one `index.html`. No build step, no
-keys, no network beyond localhost. Ollama (local) enriches when up; everything
-degrades offline when down.
+![tests](https://github.com/Salar-prog/minimal-second-brain/actions/workflows/ci.yml/badge.svg)
+![license](https://img.shields.io/badge/license-MIT-blue)
+![node](https://img.shields.io/badge/node-%E2%89%A524-green)
+![no-build](https://img.shields.io/badge/build-step-none-informational)
 
-## Prerequisites
+**Your thoughts, on your machine.** A local-first second brain: one Node sidecar,
+one portable SQLite file, Ollama for embeddings/chat. No cloud, no API keys, no
+build step. When Ollama is down it degrades to keyword search and verbatim quotes —
+the brain still works.
 
-- **Node 24** (uses `node:sqlite`).
-- **Ollama, optional** — when down, the app runs the offline ladder: keyword search,
-  verbatim quote, seeded due-batch. When up, set `OLLAMA_BASE_URL` (default
-  `http://127.0.0.1:11434`) and pull `nomic-embed-text`. Captured notes then embed +
-  link automatically (top-4 semantic neighbors, persisted to `links`); un-enriched
-  notes backfill on a 15s loop once Ollama returns.
+[▶ Watch the 60-second demo](#demo)
 
-## Run
+## Why
 
-```sh
-node serve.mjs          # http://127.0.0.1:8080
-```
+Note apps ship your thinking to a cloud and stop working without it. Second-brain
+keeps the whole system in one file (`brain.db`) you own: notes, spaced-repetition
+cards, lenses/tags, semantic links, settings. The model layer is pluggable and
+local (Ollama) — swap models in Settings and every note re-embeds in the background.
 
-Env vars: `PORT` (default 8080), `DB_PATH` (default `./brain.db`),
-`OLLAMA_BASE_URL` (default `http://127.0.0.1:11434`).
+## Quickstart
 
-Dependencies are vendored into `node_modules/` (ts-fsrs@6.0.1 + srs-kit@1.0.1,
-committed) — no `npm install` needed.
-
-## Test + verify
+Requires Node ≥ 24 (no npm install — `node_modules` is committed) and, for the
+online features, [Ollama](https://ollama.com) with `nomic-embed-text` and
+`qwen2.5:1.5b` pulled:
 
 ```sh
-node --test "test/*.test.mjs"   # full suite (passes with Ollama down)
-node verify.mjs                 # proves every CLAIM.md clause; exit 0 = all pass
+git clone https://github.com/Salar-prog/minimal-second-brain.git
+cd minimal-second-brain
+node serve.mjs            # or: npm start
+# open http://127.0.0.1:8080
 ```
 
-## Manual 60-second smoke
+Everything works without Ollama — you just lose semantic search, auto-linking,
+and LLM-weaved quotes (the offline ladder below).
 
-1. `node serve.mjs` → open `http://127.0.0.1:8080`.
-2. **Today**: dump a thought in the NEW THOUGHT box (or `Ctrl+K` anywhere) → Save.
-3. **Search**: type a word from it → result appears with a `keyword` badge (offline).
-4. On the result hit **make card** → in **Cards**, find it under *Drafts* → **promote**.
-5. Reload **Today**: the card sits in the dark *Due now* block → grade it *Good*.
-6. Streak bottom-right counts today.
+## The offline ladder
 
-## Known limits
+| Feature | Ollama online | Ollama offline |
+|---|---|---|
+| Capture | save + embed + auto-link (background) | save untagged/unlinked, backfilled later |
+| Search | semantic (cosine, top 10) | content-word keyword overlap, `mode: "keyword"` |
+| Quote of the day | chat model weaves today's note, sources cited | deterministic verbatim note of the day |
+| Links/graph | semantic edges merged with deterministic ones | deterministic lens/pinned-tag edges only |
+| Review (SRS) | local (FSRS) | local (FSRS) |
 
-- **FSRS**: vendored classic `FSRS` class (ts-fsrs@6.0.1, synchronous, FSRS-5
-  defaults — matches Anki's shipped behavior). ts-fsrs deprecates it in favor of the
-  async `DefaultScheduler` (FSRS-7); upgrading is a `lib/srs.mjs`-only change
-  (`newCard`/`grade` signatures stay stable) once the vendored library is bumped.
-- **Quote**: online the chat model weaves today's note into one fresh line (sources
-  cited); offline it degrades to a deterministic verbatim note of the day.
-- **Settings**: `#/settings` — embed/chat model + batch size; changing the embed model
-  queues a background re-embed of all notes (never blocks requests).
+## Features
+
+- **Capture** — dump a thought (Ctrl+K anywhere); it's embedded and linked to its
+  4 nearest neighbors while you do something else.
+- **Search** — find any thought in your own words; semantic online, keyword offline.
+- **Review** — FSRS spaced repetition (`ts-fsrs`), per-lens decks, a due-batch of the
+  day with a streak counter.
+- **Lenses & tags** — your own domains and pinned tags; they drive decks and graph edges.
+- **Graph** — force-directed canvas view: notes as nodes, edges from shared lenses,
+  pinned tags, and semantic similarity.
+- **Today** — quote of the day (weaved or verbatim), due batch, streak.
+- **Settings** — embed model, chat model, batch size. Changing the embed model queues
+  a background re-embed of every note (piggybacks on backfill, never blocks requests).
+
+## Architecture
+
+```
+index.html   single-file UI (hash router: today / search / cards / graph / settings)
+   │  fetch
+serve.mjs    Node 24 sidecar: HTTP API + static UI + backfill loop (15 s)
+   ├─ lib/db.mjs       node:sqlite (zero native deps), schema + cosine
+   ├─ lib/ollama.mjs   Ollama client (embed / chat / status, 2 s timeouts)
+   ├─ lib/srs.mjs      FSRS via vendored ts-fsrs
+   └─ lib/offline.mjs  keyword search, seeded picks, verbatim quote (no Math.random)
+brain.db     the whole brain — one portable file
+```
+
+Data flow: capture → note row (`enriched=0`) → background enrich embeds it,
+stores the vector + `embed_model`, writes `links` (top-4, cosine ≥ 0.35). The
+boot-time + periodic backfill re-enriches anything stale — including after an
+embed-model change in Settings.
+
+## API
+
+| Route | Notes |
+|---|---|
+| `POST /api/notes` · `GET/PUT/DELETE /api/notes/:id` | notes; PUT invalidates the embedding (re-enrich queued) |
+| `POST /api/notes/:id/card` · `PUT /api/cards/:id/grade` | SRS cards; ratings 1–4 (Again…Good/Excellent) |
+| `GET /api/cards?deck=all\|<lens>\|drafts` | per-lens decks, drafts |
+| `POST /api/lenses` · `POST /api/tags` · …/:id/confirm, /merge | lenses, pinned tags, suggested→confirmed |
+| `GET /api/search?q=` | `{ mode: "semantic" \| "keyword", results }` |
+| `GET /api/graph` | `{ nodes, edges }` — deterministic edges + links-table overlay |
+| `GET /api/today` | `{ quote, batch, streak }` |
+| `GET/PUT /api/settings` | `embedModel`, `chatModel`, `batchSize` (camelCase JSON ↔ snake_case keys) |
+| `GET /api/ollama` | `{ online, models }` |
+
+## Development
+
+```sh
+node --test "test/*.test.mjs"   # 29 tests; Ollama-down + mock-Ollama suites
+node verify.mjs                 # end-to-end claims, Ollama down
+```
+
+Tests run with Ollama unreachable (`OLLAMA_BASE_URL=http://127.0.0.1:1`);
+semantic-path tests use a mock Ollama on dedicated ports. `CLAIM.md` states
+what must stay true; `verify.mjs` checks it.
+
+## Demo
+
+<video src="media/launch.mp4" controls muted style="max-width:100%"></video>
+
+## License
+
+MIT — see [LICENSE](LICENSE).

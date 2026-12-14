@@ -1,8 +1,16 @@
 {
   "name": "second-brain",
+  "version": "0.1.0",
+  "description": "A local-first second brain: one Node sidecar + one SQLite file + Ollama. No cloud, no keys, no build step.",
   "type": "module",
+  "license": "MIT",
+  "private": true,
+  "dependencies": {
+    "ts-fsrs": "6.0.1"
+  },
   "scripts": {
     "start": "node serve.mjs",
-    "test": "node --test \"test/**/*.test.mjs\""
+    "test": "node --test \"test/*.test.mjs\"",
+    "verify": "node verify.mjs"
   }
 }

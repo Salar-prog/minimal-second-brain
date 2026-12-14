@@ -1,0 +1,184 @@
+<!doctype html>
+<!-- second-brain pitch deck — editorial design system, GSAP-animated.
+     Open directly (needs internet for fonts/GSAP CDN). Arrow keys or click right half to advance. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>second-brain — pitch deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gelasio:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Ubuntu+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
+<style>
+  :root{
+    --ink:#111111; --paper:#FFFFFF; --secondary:#f1f1f1;
+    --success:#16A34A; --warning:#D97706; --danger:#DC2626; --text:#111827;
+    --mono:"Ubuntu Mono",monospace; --serif:"Gelasio",Georgia,serif;
+  }
+  *{margin:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{background:var(--ink);color:var(--paper);font-family:var(--serif);overflow:hidden}
+  .deck{height:100%;position:relative}
+  .slide{
+    position:absolute;inset:0;padding:8vh 9vw;opacity:0;pointer-events:none;
+    display:flex;flex-direction:column;justify-content:center;
+  }
+  .slide.active{pointer-events:auto}
+  .label{font-family:var(--mono);font-size:.85rem;letter-spacing:.2em;text-transform:uppercase;opacity:.55;margin-bottom:2rem}
+  h1{font-size:clamp(3rem,9vw,7rem);font-weight:300;line-height:1.05;letter-spacing:-.01em}
+  h2{font-size:clamp(2rem,5vw,3.5rem);font-weight:400;line-height:1.15;margin-bottom:1.5rem}
+  p.lead{font-size:1.35rem;font-weight:300;max-width:38ch;line-height:1.5}
+  .sub{font-family:var(--mono);font-size:1rem;opacity:.6;margin-top:2.5rem}
+  ul{list-style:none;columns:2;column-gap:4rem}
+  ul li{font-size:1.15rem;font-weight:300;line-height:1.4;padding:.75rem 0;border-bottom:1px solid rgba(255,255,255,.15);break-inside:avoid}
+  ul li b{font-weight:600}
+  table{border-collapse:collapse;width:100%;max-width:64ch;font-size:1rem}
+  th,td{text-align:left;padding:.6rem 1rem .6rem 0;border-bottom:1px solid rgba(255,255,255,.18);font-weight:300;line-height:1.35}
+  th{font-family:var(--mono);font-size:.75rem;letter-spacing:.15em;text-transform:uppercase;opacity:.55}
+  td.ok{color:var(--success)} td.bad{color:var(--danger)}
+  .arch{font-family:var(--mono);font-size:clamp(.8rem,1.6vw,1.05rem);line-height:1.9;white-space:pre;opacity:.9}
+  .foot{position:absolute;bottom:2rem;left:9vw;right:9vw;display:flex;justify-content:space-between;font-family:var(--mono);font-size:.8rem;opacity:.4}
+  .dots{position:fixed;right:2rem;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:9}
+  .dots button{width:8px;height:8px;border:0;background:transparent;cursor:pointer;padding:0}
+  .dots button::after{content:"";display:block;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25)}
+  .dots button[aria-current="true"]::after{background:var(--paper)}
+  .hint{position:fixed;bottom:2rem;right:2rem;font-family:var(--mono);font-size:.75rem;opacity:.3;z-index:9}
+  @media (max-width:700px){ ul{columns:1} .slide{padding:7vh 6vw} .dots{display:none} }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <section class="slide">
+    <div class="label">second-brain · v0.1</div>
+    <h1 class="anim">Your thoughts,<br>on your machine.</h1>
+    <p class="lead anim">One Node sidecar. One SQLite file. One local model. No cloud, no keys, no build step.</p>
+    <p class="sub anim">github.com/Salar-prog/minimal-second-brain</p>
+  </section>
+
+  <section class="slide">
+    <div class="label">The problem</div>
+    <h2 class="anim">Your second brain<br>isn't yours.</h2>
+    <ul class="anim">
+      <li><b>Cloud note apps</b> keep your thinking on someone else's server — in someone else's format, and they stop working when the network or company stops.</li>
+      <li><b>Local note apps</b> are the opposite failure: files you own, but no recall, no spacing, no synthesis.</li>
+      <li>A personal brain should be <b>one file you own</b>, one process you run, and one model layer you can swap.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="label">The insight</div>
+    <h2 class="anim">If the model is down,<br>the brain degrades —<br>it doesn't stop.</h2>
+    <table class="anim">
+      <tr><th>Feature</th><th>Ollama online</th><th>Ollama offline</th></tr>
+      <tr><td>Capture</td><td>embed + auto-link in background</td><td class="bad">save plain, backfill later</td></tr>
+      <tr><td>Search</td><td>semantic, cosine top-10</td><td class="ok">keyword overlap — still works</td></tr>
+      <tr><td>Quote of the day</td><td>chat model weaves it, sources cited</td><td class="ok">deterministic verbatim — still works</td></tr>
+      <tr><td>Review</td><td colspan="2">FSRS spaced repetition, fully local</td></tr>
+    </table>
+  </section>
+
+  <section class="slide">
+    <div class="label">What it does</div>
+    <h2 class="anim">Capture. Recall.<br>Remember. See it.</h2>
+    <ul class="anim">
+      <li><b>Capture anything</b> — Ctrl+K anywhere; embedded and linked to its 4 nearest thoughts while you do something else.</li>
+      <li><b>Find it in your own words</b> — semantic online, keyword offline.</li>
+      <li><b>Actually remember</b> — FSRS cards, per-lens decks, daily due batch + streak.</li>
+      <li><b>See the shape of your thinking</b> — force-directed graph of notes, lenses and semantic links.</li>
+      <li><b>Swap models, keep your brain</b> — change the embed model; every note re-embeds in the background.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="label">Architecture</div>
+    <h2 class="anim">Four files you can read<br>in an afternoon.</h2>
+    <div class="arch anim">index.html    single-file UI — hash router: today / search / cards / graph / settings
+     │ fetch
+serve.mjs     Node 24 sidecar: HTTP API + static UI + 15 s backfill loop
+ ├ lib/db.mjs      node:sqlite schema + cosine      (zero native deps)
+ ├ lib/ollama.mjs  embed / chat / status, 2 s timeouts
+ ├ lib/srs.mjs     FSRS via vendored ts-fsrs@6.0.1
+ └ lib/offline.mjs keyword search, seeded picks, verbatim quote
+brain.db        the whole brain — one portable file</div>
+  </section>
+
+  <section class="slide">
+    <div class="label">Why it's different</div>
+    <h2 class="anim">Honest comparison.</h2>
+    <table class="anim">
+      <tr><th></th><th>Obsidian</th><th>Cloud AI apps</th><th>second-brain</th></tr>
+      <tr><td>Data</td><td>your files, no recall layer</td><td class="bad">vendor's cloud</td><td class="ok">one portable SQLite file</td></tr>
+      <tr><td>Recall</td><td>manual folders/tags</td><td>vendor's models</td><td class="ok">local Ollama, model-swappable</td></tr>
+      <tr><td>Offline</td><td>reads fine</td><td class="bad">dead</td><td class="ok">fully functional</td></tr>
+      <tr><td>Memory science</td><td>add-ons</td><td>none built-in</td><td class="ok">FSRS built in</td></tr>
+      <tr><td>Cost</td><td>$</td><td>subscription</td><td class="ok">0</td></tr>
+    </table>
+  </section>
+
+  <section class="slide">
+    <div class="label">Status &amp; ask</div>
+    <h2 class="anim">MVP shipped,<br>claims verified.</h2>
+    <ul class="anim">
+      <li><b>Done &amp; tested:</b> capture, search, SRS review, lenses/tags, graph, settings + re-embed queue, weaved quote — 29 tests, Ollama-down and mock-Ollama suites, end-to-end <code>verify.mjs</code> claims.</li>
+      <li><b>The claim:</b> with Ollama down, the sidecar boots, notes are found by keyword, the quote degrades to verbatim, and the same date returns the same batch. No network beyond localhost. No keys.</li>
+      <li><b>Looking for:</b> a co-builder on the UI/graph side, and a stress test on a real 1,000-note corpus.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="label">Try it</div>
+    <h1 class="anim">node serve.mjs</h1>
+    <p class="lead anim">Clone. Run. Open http://127.0.0.1:8080. That's the quickstart — no install, no build.</p>
+    <p class="sub anim">MIT · PITCH.md · docs/slides/ · CI: 29 tests green on every push</p>
+  </section>
+
+</div>
+
+<nav class="dots" id="dots"></nav>
+<div class="hint">← → to navigate</div>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const slides = [...document.querySelectorAll(".slide")];
+  const dots = document.getElementById("dots");
+  slides.forEach((_, i) => {
+    const b = document.createElement("button");
+    b.setAttribute("aria-label", "slide " + (i + 1));
+    b.onclick = () => go(i);
+    dots.appendChild(b);
+  });
+  const dotEls = [...dots.children];
+  let cur = -1;
+
+  function animateIn(slide){
+    const els = slide.querySelectorAll(".anim");
+    els.forEach(el => gsap.set(el, {opacity:0, y:24}));
+    gsap.to(els, {opacity:1, y:0, duration:.8, ease:"power3.out", stagger:.12, delay:.15});
+  }
+  function go(i){
+    if (i < 0 || i >= slides.length || i === cur) return;
+    const prev = cur >= 0 ? slides[cur] : null, next = slides[i];
+    dotEls.forEach((d, j) => d.toggleAttribute("aria-current", j === i));
+    if (prev){
+      const out = prev.querySelectorAll(".anim");
+      gsap.to(out, {opacity:0, y:-16, duration:.25, ease:"power2.in"});
+      gsap.to(prev, {opacity:0, duration:.3, delay:.15, onComplete:() => gsap.set(prev, {opacity:0})});
+    }
+    cur = i;
+    gsap.set(next, {opacity:1});
+    next.classList.add("active");
+    animateIn(next);
+  }
+  document.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") go(cur + 1);
+    if (e.key === "ArrowLeft" || e.key === "PageUp") go(cur - 1);
+    if (e.key === "Home") go(0);
+    if (e.key === "End") go(slides.length - 1);
+  });
+  // click right/left half of the screen to advance/retreat
+  document.addEventListener("click", e => { if (e.target.closest(".dots, button, a")) return; go(e.clientX > innerWidth/2 ? cur + 1 : cur - 1); });
+  go(0);
+});
+</script>
+</body>
+</html>

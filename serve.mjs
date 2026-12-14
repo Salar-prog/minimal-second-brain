@@ -2,7 +2,7 @@ import http from "node:http";
 import dbLib, { cosine } from "./lib/db.mjs";
 import ollama from "./lib/ollama.mjs";
 import { newCard, grade } from "./lib/srs.mjs";
-import { keywordSearch } from "./lib/offline.mjs";
+import { keywordSearch, seededPick, verbatimQuote } from "./lib/offline.mjs";
 
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8080;
 const DB_PATH = process.env.DB_PATH || "./brain.db";
@@ -319,7 +319,7 @@ const server = http.createServer(async (req, res) => {
         const srsState = card.srs ? JSON.parse(card.srs) : newCard();
         const graded = grade(srsState, rating);
         db.prepare("UPDATE cards SET srs = ?, due = ? WHERE id = ?").run(JSON.stringify(graded), graded.due.toISOString(), cardId);
-        db.prepare("INSERT INTO review_log (card_id, date, rating) VALUES (?, ?, ?)").run(cardId, new Date().toISOString(), rating);
+        db.prepare("INSERT INTO review_log (card_id, date, rating) VALUES (?, ?, ?)").run(cardId, new Date().toISOString().slice(0, 10), rating);
         return sendJson(200, graded);
       }
     }
@@ -363,6 +363,46 @@ const server = http.createServer(async (req, res) => {
       }
       const notes = db.prepare("SELECT id, text FROM notes").all();
       return sendJson(200, { mode: "keyword", results: keywordSearch(notes, q) });
+    }
+
+    // GET /api/today — daily ritual: quote, seeded due-batch, streak (spec §5.3)
+    if (method === "GET" && pathname === "/api/today") {
+      const today = new Date().toISOString().slice(0, 10);
+      const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+
+      // Quote: deterministic verbatim note of the day (weave is post-MVP; Ollama weaving not yet wired).
+      const notes = db.prepare("SELECT id, text FROM notes").all();
+      const picked = verbatimQuote(notes, today);
+      const quote = picked ? { text: picked.text, mode: "verbatim", sources: [{ id: picked.id, text: picked.text }] } : null;
+
+      // Batch: most-overdue active cards first, seeded fill among the rest (stable per date).
+      const row = db.prepare("SELECT value FROM settings WHERE key = 'batch_size'").get();
+      const batchSize = parseInt(row?.value ?? "5", 10);
+      const active = db.prepare("SELECT id, due FROM cards WHERE status = 'active' ORDER BY due ASC, id ASC").all();
+      const dueToday = active.filter((c) => c.due && c.due.slice(0, 10) <= today).map((c) => c.id);
+      const rest = active.filter((c) => !(c.due && c.due.slice(0, 10) <= today)).map((c) => c.id);
+      const batch = dueToday.slice(0, batchSize);
+      if (batch.length < batchSize) batch.push(...seededPick(today, batchSize - batch.length, rest));
+
+      // Streak: consecutive days ending today with any review_log or daily_log row.
+      const activeDays = new Set(
+        db.prepare("SELECT DISTINCT date FROM review_log").all()
+          .concat(db.prepare("SELECT DISTINCT date FROM daily_log").all())
+          .map((r) => r.date)
+      );
+      let streak = 0;
+      if (activeDays.has(today)) {
+        streak = 1;
+        for (let i = 1; activeDays.has(daysAgo(i)); i++) streak++;
+      }
+
+      // Record today's ritual (only when there is content, so an empty brain stays streak 0).
+      if (quote || batch.length) {
+        db.prepare("INSERT OR REPLACE INTO daily_log (date, note_quoted, batch, mode) VALUES (?, ?, ?, ?)")
+          .run(today, picked ? picked.id : null, JSON.stringify(batch), "verbatim");
+      }
+
+      return sendJson(200, { quote, batch, streak });
     }
 
     // Catch-all

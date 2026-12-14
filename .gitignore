@@ -4,3 +4,5 @@ brain.db
 # local test artifacts
 /tmp-test*/
 tmp/
+brain.db-shm
+brain.db-wal

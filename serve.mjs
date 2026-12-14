@@ -10,43 +10,57 @@ const DB_PATH = process.env.DB_PATH || "./brain.db";
 
 const db = dbLib.open(DB_PATH);
 
+// Embed model is settings-driven (default nomic-embed-text); changing it re-queues all notes (spec §4).
+const getEmbedModel = () =>
+  db.prepare("SELECT value FROM settings WHERE key = 'embed_model'").get()?.value || "nomic-embed-text";
+
 // Enrich one note: embed + top-4 semantic links (score >= 0.35) persisted to links (spec §5.1/§5.2).
 // Offline -> { enriched: 0 }; the backfill loop below picks it up when Ollama returns.
-const EMBED_MODEL = "nomic-embed-text";
+const enriching = new Set();
 async function enrichNote(noteId) {
-  const note = db.prepare("SELECT id, text FROM notes WHERE id = ?").get(noteId);
-  if (!note) return { enriched: 0 };
-  if (!(await ollama.isOnline())) return { enriched: 0 };
-  const data = await ollama.embed(EMBED_MODEL, note.text);
-  if (!data?.embedding) return { enriched: 0 };
-  const vec = Float32Array.from(data.embedding);
-  const top = db.prepare("SELECT id, embedding FROM notes WHERE id != ?").all(noteId)
-    .filter((r) => r.embedding)
-    .map((r) => ({ id: r.id, score: cosine(vec, new Float32Array(r.embedding.buffer, r.embedding.byteOffset, r.embedding.byteLength / 4)) }))
-    .filter((l) => l.score >= 0.35)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 4);
-  db.prepare("UPDATE notes SET embedding = ?, embed_model = ?, enriched = 1 WHERE id = ?")
-    .run(Buffer.from(vec.buffer), EMBED_MODEL, noteId);
-  for (const l of top) {
-    const [a, b] = l.id < noteId ? [l.id, noteId] : [noteId, l.id];
-    db.prepare("INSERT INTO links(a, b, score) VALUES (?, ?, ?) ON CONFLICT(a, b) DO UPDATE SET score = MAX(score, excluded.score)").run(a, b, l.score);
+  if (enriching.has(noteId)) return { enriched: 0 };
+  enriching.add(noteId);
+  try {
+    const note = db.prepare("SELECT id, text FROM notes WHERE id = ?").get(noteId);
+    if (!note) return { enriched: 0 };
+    if (!(await ollama.isOnline())) return { enriched: 0 };
+    const model = getEmbedModel();
+    const data = await ollama.embed(model, note.text);
+    if (!data?.embedding) return { enriched: 0 };
+    const vec = Float32Array.from(data.embedding);
+    const top = db.prepare("SELECT id, embedding FROM notes WHERE id != ?").all(noteId)
+      .filter((r) => r.embedding)
+      .map((r) => ({ id: r.id, score: cosine(vec, new Float32Array(r.embedding.buffer, r.embedding.byteOffset, r.embedding.byteLength / 4)) }))
+      .filter((l) => l.score >= 0.35)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 4);
+    db.prepare("UPDATE notes SET embedding = ?, embed_model = ?, enriched = 1 WHERE id = ?")
+      .run(Buffer.from(vec.buffer), model, noteId);
+    for (const l of top) {
+      const [a, b] = l.id < noteId ? [l.id, noteId] : [noteId, l.id];
+      db.prepare("INSERT INTO links(a, b, score) VALUES (?, ?, ?) ON CONFLICT(a, b) DO UPDATE SET score = MAX(score, excluded.score)").run(a, b, l.score);
+    }
+    return { enriched: 1, topLinks: top };
+  } finally {
+    enriching.delete(noteId);
   }
-  return { enriched: 1, topLinks: top };
 }
 
-// Backfill queue: opportunistically enrich un-enriched notes when Ollama comes back (spec §5.1).
-// Also the re-embed hook for a future settings task: anything that sets enriched = 0 gets picked up here.
-setInterval(() => {
+// Backfill queue: enrich notes that are un-enriched or stale under a different embed model (spec §4/§5.1).
+// Runs at boot + every 15s; opportunistic, never blocks requests.
+function runBackfill() {
   (async () => {
     try {
       if (!(await ollama.isOnline())) return;
-      for (const row of db.prepare("SELECT id FROM notes WHERE enriched = 0 ORDER BY id LIMIT 5").all()) {
-        await enrichNote(row.id);
-      }
+      const rows = db.prepare(
+        "SELECT id FROM notes WHERE enriched = 0 OR COALESCE(embed_model, '') != ? ORDER BY id LIMIT 5"
+      ).all(getEmbedModel());
+      for (const row of rows) await enrichNote(row.id);
     } catch {}
   })();
-}, 15000);
+}
+runBackfill();
+setInterval(runBackfill, 15000);
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
@@ -86,12 +100,12 @@ const server = http.createServer(async (req, res) => {
       const m = pathname.match(/^\/api\/notes\/(\d+)$/);
       if (method === "GET" && m) {
         const noteId = parseInt(m[1], 10);
-        const note = db.prepare("SELECT id, text, created_at, enriched FROM notes WHERE id = ?").get(noteId);
+        const note = db.prepare("SELECT id, text, created_at, enriched, embed_model FROM notes WHERE id = ?").get(noteId);
         if (!note) return sendJson(404, { error: "note not found" });
         const cards = db.prepare("SELECT * FROM cards WHERE note_id = ?").all(noteId);
         const logStmt = db.prepare("SELECT rating, date FROM review_log WHERE card_id = ?");
         const cardsOut = cards.map(c => ({ ...c, review_log: logStmt.all(c.id) }));
-        return sendJson(200, { text: note.text, tags: [], lenses: [], links: [], cards: cardsOut, enriched: note.enriched });
+        return sendJson(200, { text: note.text, tags: [], lenses: [], links: [], cards: cardsOut, enriched: note.enriched, embed_model: note.embed_model });
       }
       // PUT /api/notes/:id
       if (method === "PUT" && m) {
@@ -318,7 +332,7 @@ const server = http.createServer(async (req, res) => {
       const q = url.searchParams.get("q");
       if (!q) return sendJson(400, { error: "q is required" });
       const online = await ollama.isOnline();
-      const embData = online ? await ollama.embed("nomic-embed-text", q) : null;
+      const embData = online ? await ollama.embed(getEmbedModel(), q) : null;
       if (embData?.embedding) {
         const queryVector = new Float32Array(embData.embedding);
         const rows = db.prepare("SELECT id, text, embedding FROM notes WHERE embedding IS NOT NULL").all();
@@ -408,6 +422,37 @@ const server = http.createServer(async (req, res) => {
       }
 
       return sendJson(200, { quote, batch, streak });
+    }
+
+    // GET /api/settings — defaults if not set; batchSize shares the batch_size key /api/today reads (spec §4)
+    if (method === "GET" && pathname === "/api/settings") {
+      const val = (k) => db.prepare("SELECT value FROM settings WHERE key = ?").get(k)?.value;
+      return sendJson(200, {
+        embedModel: val("embed_model") ?? "nomic-embed-text",
+        chatModel: val("chat_model") ?? "qwen2.5:1.5b",
+        batchSize: parseInt(val("batch_size") ?? "5", 10),
+      });
+    }
+
+    // PUT /api/settings — persist; changing embedModel queues re-embed of all notes (spec §4)
+    if (method === "PUT" && pathname === "/api/settings") {
+      const body = await parseBody();
+      const set = (k, v) => db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)").run(k, String(v));
+      if (body.embedModel !== undefined && body.embedModel !== getEmbedModel()) {
+        set("embed_model", body.embedModel);
+        // stale under the new model; boot-time + periodic backfill re-enriches (never blocks)
+        db.prepare("UPDATE notes SET embedding = NULL, embed_model = NULL, enriched = 0").run();
+      } else if (body.embedModel !== undefined) set("embed_model", body.embedModel);
+      if (body.chatModel !== undefined) set("chat_model", body.chatModel);
+      if (body.batchSize !== undefined) set("batch_size", body.batchSize);
+      return sendJson(200, { ok: true });
+    }
+
+    // GET /api/ollama — status + model picker data (spec §4)
+    if (method === "GET" && pathname === "/api/ollama") {
+      const online = await ollama.isOnline();
+      const models = (online ? (await ollama.listModels()).map((m) => m.name) : []);
+      return sendJson(200, { online, models });
     }
 
     // Catch-all

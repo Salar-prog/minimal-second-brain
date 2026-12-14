@@ -101,6 +101,7 @@
   <a href="#/search" data-view="search">Search</a>
   <a href="#/cards" data-view="cards">Cards</a>
   <a href="#/graph" data-view="graph">Graph</a>
+  <a href="#/settings" data-view="settings">Settings</a>
   <button class="pill ghost" id="captureBtn">+ Capture <span style="opacity:.6"><kbd>Ctrl K</kbd></span></button>
 </nav>
 
@@ -148,6 +149,14 @@
   <div id="graphEmpty" class="empty" style="display:none">no linked notes yet — share a lens or pin a tag</div>
   <canvas id="graphCanvas" style="display:block;width:100%;border:1px solid var(--hair);border-radius:10px"></canvas>
   <div id="graphLegend" style="margin-top:10px;font-size:12px;color:var(--muted)"></div>
+</section>
+
+<section id="view-settings" style="display:none">
+  <h1>Settings</h1>
+  <div class="row"><input id="setEmbed" class="field" style="min-height:0;padding:10px 12px" placeholder="embed model (e.g. nomic-embed-text)"></div>
+  <div class="row"><input id="setChat" class="field" style="min-height:0;padding:10px 12px" placeholder="chat model"></div>
+  <div class="row"><input id="setBatch" class="field" type="number" min="1" style="min-height:0;padding:10px 12px;width:120px" placeholder="batch size"></div>
+  <div class="row"><button class="pill" id="setSave">Save</button> <span id="ollamaState" style="font-size:12px;color:var(--muted)"></span></div>
 </section>
 
 <div class="overlay" id="overlay">
@@ -409,22 +418,46 @@ async function loadGraph() {
   step();
 }
 
+// --- #/settings --------------------------------------------------------------
+async function loadSettings() {
+  const s = await json("/api/settings");
+  $("setEmbed").value = s.embedModel;
+  $("setChat").value = s.chatModel;
+  $("setBatch").value = s.batchSize;
+  const o = await json("/api/ollama");
+  $("ollamaStatus").textContent = o.online ? "Ollama online · " + (o.models.join(", ") || "no models") : "Ollama offline";
+}
+$("setSave").addEventListener("click", async () => {
+  await json("/api/settings", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      embedModel: $("setEmbed").value || undefined,
+      chatModel: $("setChat").value || undefined,
+      batchSize: parseInt($("setBatch").value, 10) || undefined,
+    }),
+  });
+  toast("saved");
+});
+
 // --- router -----------------------------------------------------------------
 function refreshView() {
   const v = view();
   if (v === "today") loadToday();
   else if (v === "cards") loadCards();
   else if (v === "graph") loadGraph();
+  else if (v === "settings") loadSettings();
 }
 function view() {
   const h = location.hash;
   if (h.startsWith("#/search")) return "search";
   if (h.startsWith("#/cards")) return "cards";
   if (h.startsWith("#/graph")) return "graph";
+  if (h.startsWith("#/settings")) return "settings";
   return "today";
 }
 function route() {
-  for (const v of ["today", "search", "cards", "graph"]) $("view-" + v).style.display = v === view() ? "" : "none";
+  for (const v of ["today", "search", "cards", "graph", "settings"]) $("view-" + v).style.display = v === view() ? "" : "none";
   for (const a of document.querySelectorAll("nav a[data-view]")) a.classList.toggle("active", a.dataset.view === view());
   refreshView();
 }

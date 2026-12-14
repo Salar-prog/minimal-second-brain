@@ -40,6 +40,7 @@ test("GET / serves the single-file UI (Ollama down)", async () => {
     assert.match(html, /#\/today/);
     assert.match(html, /#\/search/);
     assert.match(html, /#\/cards/);
+    assert.match(html, /#\/graph/);
     assert.match(html, /<\/html>/);
 
     // cards view: drafts deck (UI lists drafts with promote)

@@ -374,6 +374,39 @@ const server = http.createServer(async (req, res) => {
       return sendJson(200, { mode: "keyword", results: keywordSearch(notes, q) });
     }
 
+    // GET /api/graph — nodes + deterministic lens/pinned-tag edges, links-table overlay (spec §4/§5.2)
+    if (method === "GET" && pathname === "/api/graph") {
+      // primary lens = lowest lens.id per note (no primary flag in schema; deterministic)
+      const nodes = db.prepare(`
+        SELECT n.id,
+          (SELECT l.name FROM note_lenses nl JOIN lenses l ON l.id = nl.lens_id
+             WHERE nl.note_id = n.id ORDER BY l.id LIMIT 1) AS lens,
+          (SELECT COUNT(*) FROM note_tags WHERE note_id = n.id) AS tagCount
+        FROM notes n ORDER BY n.id`).all();
+      const pinned = new Map();
+      for (const r of db.prepare("SELECT note_id, tag_id FROM note_tags WHERE pinned = 1").all()) {
+        if (!pinned.has(r.note_id)) pinned.set(r.note_id, new Set());
+        pinned.get(r.note_id).add(r.tag_id);
+      }
+      const linkByPair = new Map();
+      for (const r of db.prepare("SELECT a, b, score FROM links").all()) {
+        const k = (r.a < r.b ? r.a : r.b) + ":" + (r.a < r.b ? r.b : r.a);
+        linkByPair.set(k, Math.max(linkByPair.get(k) || 0, r.score));
+      }
+      const edges = [];
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const A = nodes[i], B = nodes[j];
+          const sharedPinned = [...(pinned.get(A.id) || [])].some((t) => (pinned.get(B.id) || new Set()).has(t));
+          const shared = (A.lens && A.lens === B.lens ? 1 : 0) + (sharedPinned ? 1 : 0);
+          const det = shared ? Math.min(0.5 + 0.1 * shared, 0.9) : 0;
+          const score = Math.round(Math.max(det, linkByPair.get(A.id + ":" + B.id) || 0) * 1000) / 1000;
+          if (score > 0) edges.push({ a: A.id, b: B.id, score });
+        }
+      }
+      return sendJson(200, { nodes, edges });
+    }
+
     // GET /api/today — daily ritual: quote, seeded due-batch, streak (spec §5.3)
     if (method === "GET" && pathname === "/api/today") {
       const today = new Date().toISOString().slice(0, 10);

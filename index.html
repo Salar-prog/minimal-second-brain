@@ -100,6 +100,7 @@
   <a href="#/today" data-view="today">Today</a>
   <a href="#/search" data-view="search">Search</a>
   <a href="#/cards" data-view="cards">Cards</a>
+  <a href="#/graph" data-view="graph">Graph</a>
   <button class="pill ghost" id="captureBtn">+ Capture <span style="opacity:.6"><kbd>Ctrl K</kbd></span></button>
 </nav>
 
@@ -140,6 +141,13 @@
   <hr class="hairline">
   <h2 style="font-size:14px;font-weight:600;letter-spacing:.04em;text-transform:uppercase">Drafts</h2>
   <div id="drafts"></div>
+</section>
+
+<section id="view-graph" style="display:none">
+  <h1>Graph</h1>
+  <div id="graphEmpty" class="empty" style="display:none">no linked notes yet — share a lens or pin a tag</div>
+  <canvas id="graphCanvas" style="display:block;width:100%;border:1px solid var(--hair);border-radius:10px"></canvas>
+  <div id="graphLegend" style="margin-top:10px;font-size:12px;color:var(--muted)"></div>
 </section>
 
 <div class="overlay" id="overlay">
@@ -332,20 +340,91 @@ async function loadCards() {
   }
 }
 
+// --- #/graph ---------------------------------------------------------------
+const LENS_COLORS = ["#171717", "#0066cc", "#b45309", "#047857", "#7c3aed", "#be123c"];
+const lensColorMap = {};
+function lensColor(l) {
+  if (!l) return "#a1a1aa";
+  if (!lensColorMap[l]) lensColorMap[l] = LENS_COLORS[Object.keys(lensColorMap).length % LENS_COLORS.length];
+  return lensColorMap[l];
+}
+let graphRAF = 0;
+async function loadGraph() {
+  cancelAnimationFrame(graphRAF);
+  const g = await json("/api/graph");
+  const canvas = $("graphCanvas");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.clientWidth || 640;
+  canvas.width = W;
+  const H = canvas.height = Math.round(W * 0.6);
+  if (!g.nodes.length) { $("graphEmpty").style.display = ""; return; }
+  $("graphEmpty").style.display = "none";
+  const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 3;
+  const pts = g.nodes.map((n, i) => {
+    const a = (i / g.nodes.length) * Math.PI * 2;
+    return { ...n, x: cx + R * Math.cos(a), y: cy + R * Math.sin(a), vx: 0, vy: 0 };
+  });
+  const byId = Object.fromEntries(pts.map((p) => [p.id, p]));
+  const edges = g.edges.filter((e) => byId[e.a] && byId[e.b]);
+  const legend = [...new Set(pts.map((p) => p.lens).filter(Boolean))]
+    .map((l) => `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${lensColor(l)};margin:0 4px 0 10px"></span>${esc(l)}`).join("");
+  $("graphLegend").innerHTML = legend;
+  let frame = 0;
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (const e of edges) {
+      const A = byId[e.a], B = byId[e.b];
+      ctx.strokeStyle = "rgba(23,23,23," + (0.15 + e.score * 0.6).toFixed(2) + ")";
+      ctx.lineWidth = 1 + e.score;
+      ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+    }
+    for (const p of pts) {
+      ctx.fillStyle = lensColor(p.lens);
+      ctx.beginPath(); ctx.arc(p.x, p.y, 8 + p.tagCount, 0, 7); ctx.fill();
+      ctx.fillStyle = "#71717a"; ctx.font = "11px sans-serif";
+      ctx.fillText("#" + p.id, p.x + 11, p.y - 8);
+    }
+  }
+  function step() {
+    if (view() !== "graph" || frame > 240) return;
+    const alpha = 1 - frame / 240;
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) { // repulsion
+      const dx = pts[j].x - pts[i].x, dy = pts[j].y - pts[i].y;
+      const d2 = dx * dx + dy * dy || 1;
+      const f = (1600 / d2) * alpha;
+      const fx = (dx / Math.sqrt(d2)) * f, fy = (dy / Math.sqrt(d2)) * f;
+      pts[i].vx -= fx; pts[i].vy -= fy; pts[j].vx += fx; pts[j].vy += fy;
+    }
+    for (const e of edges) { // springs: stronger score -> shorter
+      const A = byId[e.a], B = byId[e.b];
+      const dx = B.x - A.x, dy = B.y - A.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+      const f = (d - (160 - e.score * 60)) * 0.02;
+      A.vx += (dx / d) * f; A.vy += (dy / d) * f; B.vx -= (dx / d) * f; B.vy -= (dy / d) * f;
+    }
+    for (const p of pts) { p.vx += (cx - p.x) * 0.002; p.vy += (cy - p.y) * 0.002; p.x += (p.vx *= 0.85); p.y += (p.vy *= 0.85); }
+    draw();
+    frame++;
+    graphRAF = requestAnimationFrame(step);
+  }
+  step();
+}
+
 // --- router -----------------------------------------------------------------
 function refreshView() {
   const v = view();
   if (v === "today") loadToday();
   else if (v === "cards") loadCards();
+  else if (v === "graph") loadGraph();
 }
 function view() {
   const h = location.hash;
   if (h.startsWith("#/search")) return "search";
   if (h.startsWith("#/cards")) return "cards";
+  if (h.startsWith("#/graph")) return "graph";
   return "today";
 }
 function route() {
-  for (const v of ["today", "search", "cards"]) $("view-" + v).style.display = v === view() ? "" : "none";
+  for (const v of ["today", "search", "cards", "graph"]) $("view-" + v).style.display = v === view() ? "" : "none";
   for (const a of document.querySelectorAll("nav a[data-view]")) a.classList.toggle("active", a.dataset.view === view());
   refreshView();
 }

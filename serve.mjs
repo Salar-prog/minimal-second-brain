@@ -1,7 +1,8 @@
 import http from "node:http";
-import dbLib from "./lib/db.mjs";
+import dbLib, { cosine } from "./lib/db.mjs";
 import ollama from "./lib/ollama.mjs";
 import { newCard, grade } from "./lib/srs.mjs";
+import { keywordSearch } from "./lib/offline.mjs";
 
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8080;
 const DB_PATH = process.env.DB_PATH || "./brain.db";
@@ -338,6 +339,30 @@ const server = http.createServer(async (req, res) => {
         return sendJson(400, { error: "invalid deck param" });
       }
       return sendJson(200, cards);
+    }
+
+    // GET /api/search — semantic when Ollama online, keyword fallback otherwise (spec §5.1)
+    if (method === "GET" && pathname === "/api/search") {
+      const q = url.searchParams.get("q");
+      if (!q) return sendJson(400, { error: "q is required" });
+      const online = await ollama.isOnline();
+      const embData = online ? await ollama.embed("nomic-embed-text", q) : null;
+      if (embData?.embedding) {
+        const queryVector = new Float32Array(embData.embedding);
+        const rows = db.prepare("SELECT id, text, embedding FROM notes WHERE embedding IS NOT NULL").all();
+        const results = rows
+          .map((row) => ({
+            id: row.id,
+            text: row.text,
+            score: cosine(queryVector, new Float32Array(row.embedding.buffer, row.embedding.byteOffset, row.embedding.byteLength / 4)),
+          }))
+          .filter((r) => r.score >= 0)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 10);
+        return sendJson(200, { mode: "semantic", results });
+      }
+      const notes = db.prepare("SELECT id, text FROM notes").all();
+      return sendJson(200, { mode: "keyword", results: keywordSearch(notes, q) });
     }
 
     // Catch-all

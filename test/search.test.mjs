@@ -14,7 +14,7 @@ async function waitForServer(url, timeoutMs = 3000) {
   while (Date.now() - start < timeoutMs) {
     try {
       const res = await fetch(`${url}/api/search`, { method: 'GET' });
-      if (res.status === 200 || res.status === 404) return true;
+      if (res.status === 200 || res.status === 400 || res.status === 404) return true;
     } catch { }
     await new Promise(r => setTimeout(r, 50));
   }

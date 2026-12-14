@@ -1,2 +1,6 @@
 brain.db
 .superpowers/
+
+# local test artifacts
+/tmp-test*/
+tmp/

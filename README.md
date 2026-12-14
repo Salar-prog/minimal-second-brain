@@ -9,7 +9,9 @@ degrades offline when down.
 - **Node 24** (uses `node:sqlite`).
 - **Ollama, optional** — when down, the app runs the offline ladder: keyword search,
   verbatim quote, seeded due-batch. When up, set `OLLAMA_BASE_URL` (default
-  `http://127.0.0.1:11434`) and pull `nomic-embed-text` (+ `qwen2.5:1.5b` for chat).
+  `http://127.0.0.1:11434`) and pull `nomic-embed-text`. Captured notes then embed +
+  link automatically (top-4 semantic neighbors, persisted to `links`); un-enriched
+  notes backfill on a 15s loop once Ollama returns.
 
 ## Run
 
@@ -47,4 +49,4 @@ node verify.mjs                 # proves every CLAIM.md clause; exit 0 = all pas
   (`newCard`/`grade` signatures stay stable) once the vendored library is bumped.
 - **Quote**: offline quote is a deterministic verbatim note of the day; LLM-weaved
   quotes are post-MVP.
-- **Post-MVP**: `#/graph`, settings/re-embed queue, backfill queue, links persistence.
+- **Post-MVP**: settings + model pickers, LLM-weaved quote (offline stays verbatim).

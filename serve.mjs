@@ -10,6 +10,44 @@ const DB_PATH = process.env.DB_PATH || "./brain.db";
 
 const db = dbLib.open(DB_PATH);
 
+// Enrich one note: embed + top-4 semantic links (score >= 0.35) persisted to links (spec §5.1/§5.2).
+// Offline -> { enriched: 0 }; the backfill loop below picks it up when Ollama returns.
+const EMBED_MODEL = "nomic-embed-text";
+async function enrichNote(noteId) {
+  const note = db.prepare("SELECT id, text FROM notes WHERE id = ?").get(noteId);
+  if (!note) return { enriched: 0 };
+  if (!(await ollama.isOnline())) return { enriched: 0 };
+  const data = await ollama.embed(EMBED_MODEL, note.text);
+  if (!data?.embedding) return { enriched: 0 };
+  const vec = Float32Array.from(data.embedding);
+  const top = db.prepare("SELECT id, embedding FROM notes WHERE id != ?").all(noteId)
+    .filter((r) => r.embedding)
+    .map((r) => ({ id: r.id, score: cosine(vec, new Float32Array(r.embedding.buffer, r.embedding.byteOffset, r.embedding.byteLength / 4)) }))
+    .filter((l) => l.score >= 0.35)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4);
+  db.prepare("UPDATE notes SET embedding = ?, embed_model = ?, enriched = 1 WHERE id = ?")
+    .run(Buffer.from(vec.buffer), EMBED_MODEL, noteId);
+  for (const l of top) {
+    const [a, b] = l.id < noteId ? [l.id, noteId] : [noteId, l.id];
+    db.prepare("INSERT INTO links(a, b, score) VALUES (?, ?, ?) ON CONFLICT(a, b) DO UPDATE SET score = MAX(score, excluded.score)").run(a, b, l.score);
+  }
+  return { enriched: 1, topLinks: top };
+}
+
+// Backfill queue: opportunistically enrich un-enriched notes when Ollama comes back (spec §5.1).
+// Also the re-embed hook for a future settings task: anything that sets enriched = 0 gets picked up here.
+setInterval(() => {
+  (async () => {
+    try {
+      if (!(await ollama.isOnline())) return;
+      for (const row of db.prepare("SELECT id FROM notes WHERE enriched = 0 ORDER BY id LIMIT 5").all()) {
+        await enrichNote(row.id);
+      }
+    } catch {}
+  })();
+}, 15000);
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = url.pathname;
@@ -39,6 +77,7 @@ const server = http.createServer(async (req, res) => {
       const stmt = db.prepare("INSERT INTO notes(text, created_at, enriched) VALUES(?, ?, 0)");
       stmt.run(text, new Date().toISOString());
       const result = db.prepare("SELECT last_insert_rowid() as id").get();
+      enrichNote(result.id).catch(() => {}); // fire-and-forget; backfill loop covers offline/failures
       return sendJson(201, { id: result.id, suggest: false });
     }
 
@@ -52,14 +91,15 @@ const server = http.createServer(async (req, res) => {
         const cards = db.prepare("SELECT * FROM cards WHERE note_id = ?").all(noteId);
         const logStmt = db.prepare("SELECT rating, date FROM review_log WHERE card_id = ?");
         const cardsOut = cards.map(c => ({ ...c, review_log: logStmt.all(c.id) }));
-        return sendJson(200, { text: note.text, tags: [], lenses: [], links: [], cards: cardsOut });
+        return sendJson(200, { text: note.text, tags: [], lenses: [], links: [], cards: cardsOut, enriched: note.enriched });
       }
       // PUT /api/notes/:id
       if (method === "PUT" && m) {
         const noteId = parseInt(m[1], 10);
         const { text } = await parseBody();
         if (!text || typeof text !== "string") return sendJson(400, { error: "text is required" });
-        db.prepare("UPDATE notes SET text = ? WHERE id = ?").run(text, noteId);
+        // text changed -> stale embedding; backfill loop re-enriches when online
+        db.prepare("UPDATE notes SET text = ?, embedding = NULL, enriched = 0 WHERE id = ?").run(text, noteId);
         return sendJson(200, { text });
       }
       // DELETE /api/notes/:id
@@ -85,89 +125,12 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    // POST /api/notes/:id/enrich
+    // POST /api/notes/:id/enrich — explicit trigger; the backfill loop covers the rest
     {
       const m = pathname.match(/^\/api\/notes\/(\d+)\/enrich$/);
       if (method === "POST" && m) {
-        const noteId = parseInt(m[1], 10);
-        const body = await parseBody();
-        const online = ollama.isOnline();
-        if (!online) return sendJson(200, { enriched: 1, suggest: false });
-
-        // Embed the note text
-        const textRes = await fetch(`${process.env.OLLAMA_BASE_URL}/api/embed`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ model: "nomic-embed-text", inputs: [body.text || ""] })
-        });
-        const textData = await textRes.json();
-        const queryVector = new Float32Array(textData.embedding);
-
-        // Find top-4 links
-        const rows = db.prepare("SELECT id, embedding FROM notes WHERE id != ?").all(noteId);
-        const links = [];
-        for (const row of rows) {
-          if (!row.embedding) continue;
-          const noteVector = new Float32Array(row.embedding.buffer, 0, 256);
-          let dot = 0, normA = 0, normB = 0;
-          for (let i = 0; i < queryVector.length && i < noteVector.length; i++) {
-            dot += queryVector[i] * noteVector[i];
-            normA += queryVector[i] ** 2;
-            normB += noteVector[i] ** 2;
-          }
-          const score = dot / (Math.sqrt(normA) * Math.sqrt(normB));
-          if (score >= 0.35) links.push({ id: row.id, score });
-        }
-        links.sort((a, b) => b.score - a.score);
-        const topLinks = links.slice(0, 4);
-
-        // Chat suggestion
-        let suggestions = { lenses: [], tags: [], card: { q: "?", a: "?" } };
-        try {
-          const chatRes = await fetch(`${process.env.OLLAMA_BASE_URL}/api/chat`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ model: "qwen2.5:1.5b", prompt: `Suggest lenses, tags and a card q/a for this note: ${body.text || ""}` })
-          });
-          const chatData = await chatRes.json();
-          suggestions = chatData;
-          if (!suggestions.lenses) suggestions.lenses = [];
-          if (!suggestions.tags) suggestions.tags = [];
-          if (!suggestions.card) suggestions.card = { q: "?", a: "?" };
-        } catch { /* graceful */ }
-
-        db.exec("BEGIN TRANSACTION");
-        try {
-          for (const lensName of suggestions.lenses) {
-            const lensRow = db.prepare("SELECT id FROM lenses WHERE name = ?").get(lensName);
-            let lensId;
-            if (lensRow) { lensId = lensRow.id; }
-            else {
-              const r = db.prepare("INSERT INTO lenses (name) VALUES (?)").run(lensName);
-              lensId = Number(r.lastInsertRowid);
-            }
-            db.prepare("INSERT OR IGNORE INTO note_lenses (note_id, lens_id, suggested) VALUES (?, ?, 1)").run(noteId, lensId);
-          }
-          for (const tagName of suggestions.tags) {
-            const tagRow = db.prepare("SELECT id FROM tags WHERE name = ?").get(tagName);
-            let tagId;
-            if (tagRow) { tagId = tagRow.id; }
-            else {
-              const r = db.prepare("INSERT INTO tags (name) VALUES (?)").run(tagName);
-              tagId = Number(r.lastInsertRowid);
-            }
-            db.prepare("INSERT OR IGNORE INTO note_tags (note_id, tag_id, suggested) VALUES (?, ?, 1)").run(noteId, tagId);
-          }
-          db.prepare("UPDATE notes SET enriched = 1 WHERE id = ?").run(noteId);
-          const cardQ = suggestions.card.q || "?";
-          const cardA = suggestions.card.a || "?";
-          db.prepare("INSERT INTO cards(note_id, q, a, status, created_at) VALUES(?, ?, ?, 'draft', ?)").run(noteId, cardQ, cardA, new Date().toISOString());
-          db.exec("COMMIT");
-          return sendJson(200, { enriched: 1, suggest: true, topLinks, suggestions });
-        } catch (e) {
-          db.exec("ROLLBACK");
-          return sendJson(500, { error: e.message });
-        }
+        const out = await enrichNote(parseInt(m[1], 10));
+        return sendJson(200, out);
       }
     }
 

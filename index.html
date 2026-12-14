@@ -425,7 +425,7 @@ async function loadSettings() {
   $("setChat").value = s.chatModel;
   $("setBatch").value = s.batchSize;
   const o = await json("/api/ollama");
-  $("ollamaStatus").textContent = o.online ? "Ollama online · " + (o.models.join(", ") || "no models") : "Ollama offline";
+  $("ollamaState").textContent = o.online ? "Ollama online · " + (o.models.join(", ") || "no models") : "Ollama offline";
 }
 $("setSave").addEventListener("click", async () => {
   await json("/api/settings", {

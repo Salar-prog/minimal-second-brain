@@ -1,4 +1,5 @@
 import http from "node:http";
+import fs from "node:fs";
 import dbLib, { cosine } from "./lib/db.mjs";
 import ollama from "./lib/ollama.mjs";
 import { newCard, grade } from "./lib/srs.mjs";
@@ -335,10 +336,18 @@ const server = http.createServer(async (req, res) => {
         cards = db.prepare(
           "SELECT c.* FROM cards c JOIN notes n ON c.note_id = n.id JOIN note_lenses nl ON n.id = nl.note_id WHERE c.status = 'active' AND nl.lens_id = ?"
         ).all(lensId);
+      } else if (deck === "drafts") {
+        cards = db.prepare("SELECT * FROM cards WHERE status = 'draft'").all();
       } else {
         return sendJson(400, { error: "invalid deck param" });
       }
       return sendJson(200, cards);
+    }
+
+    // GET / — single-file UI (spec §8)
+    if (method === "GET" && (pathname === "/" || pathname === "/index.html")) {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      return res.end(fs.readFileSync(new URL("./index.html", import.meta.url)));
     }
 
     // GET /api/search — semantic when Ollama online, keyword fallback otherwise (spec §5.1)

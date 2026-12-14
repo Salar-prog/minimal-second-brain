@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>second brain</title>
+<style>
+  :root {
+    --paper: #ffffff;
+    --ink: #171717;
+    --hair: #e4e4e4;
+    --muted: #71717a;
+    --pill: #171717;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 15px/1.55 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    max-width: 720px; margin-inline: auto; padding: 24px 20px 96px;
+  }
+  nav { display: flex; gap: 8px; align-items: center; margin-bottom: 32px; flex-wrap: wrap; }
+  nav a {
+    text-decoration: none; color: var(--muted); font-size: 13px; font-weight: 600;
+    letter-spacing: .04em; text-transform: uppercase; padding: 6px 14px;
+    border: 1px solid var(--hair); border-radius: 999px;
+  }
+  nav a.active { background: var(--pill); color: #fff; border-color: var(--pill); }
+  .pill {
+    background: var(--pill); color: #fff; border: 0; border-radius: 999px;
+    padding: 8px 18px; font-size: 14px; cursor: pointer; font-weight: 500;
+  }
+  .pill.ghost { background: transparent; color: var(--ink); border: 1px solid var(--hair); }
+  .pill:disabled { opacity: .4; cursor: default; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 16px; }
+  .hairline { border: 0; border-top: 1px solid var(--hair); margin: 28px 0; }
+  .quote { font-size: 18px; line-height: 1.5; margin: 0; }
+  .quote-src { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .field {
+    width: 100%; border: 1px solid var(--hair); border-radius: 10px; padding: 12px;
+    font: inherit; resize: vertical; min-height: 72px;
+  }
+  .field:focus { outline: 1px solid var(--ink); }
+  .row { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+  .card { border: 1px solid var(--hair); border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+  .card .q { font-weight: 600; }
+  .card .a { color: var(--muted); margin-top: 4px; white-space: pre-wrap; }
+  .grades { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .grades button {
+    border: 1px solid var(--hair); background: var(--paper); border-radius: 999px;
+    padding: 4px 12px; font-size: 12px; cursor: pointer;
+  }
+  .grades button:hover { background: #f4f4f5; }
+  .dark-card .q { color: #fff; }
+  .dark-card .a { color: #a1a1aa; }
+  .dark-card .grades button { background: transparent; color: #fff; border-color: #3f3f46; }
+  .dark-card .grades button:hover { background: #2a2a2a; }
+  /* the single inverted surface: due-batch block on #/today only */
+  .batch {
+    background: #171717; color: #fff; border-radius: 14px; padding: 20px;
+  }
+  .batch h2 { color: #fff; font-size: 14px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; margin: 0 0 14px; }
+  .batch .card { background: transparent; border-color: #3f3f46; }
+  .streak { position: fixed; right: 20px; bottom: 16px; font-size: 13px; color: var(--muted); }
+  .streak b { color: var(--ink); }
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .05em;
+    text-transform: uppercase; padding: 2px 10px; border-radius: 999px;
+    border: 1px solid var(--hair); color: var(--muted); vertical-align: middle;
+  }
+  .result { padding: 12px 0; border-bottom: 1px solid var(--hair); }
+  .result .text { white-space: pre-wrap; }
+  .result .meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .tab {
+    border: 1px solid var(--hair); border-radius: 999px; padding: 5px 14px;
+    font-size: 13px; cursor: pointer; background: var(--paper);
+  }
+  .tab.active { background: var(--pill); color: #fff; border-color: var(--pill); }
+  .empty { color: var(--muted); padding: 24px 0; }
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+    background: var(--pill); color: #fff; border-radius: 999px; padding: 8px 18px;
+    font-size: 13px; opacity: 0; transition: opacity .25s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(255,255,255,.92); display: none;
+    align-items: flex-start; justify-content: center; padding-top: 18vh;
+  }
+  .overlay.open { display: flex; }
+  .overlay .box { width: min(560px, 92vw); }
+  kbd {
+    font-family: inherit; font-size: 11px; border: 1px solid var(--hair);
+    border-radius: 4px; padding: 1px 5px; color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<nav id="nav">
+  <a href="#/today" data-view="today">Today</a>
+  <a href="#/search" data-view="search">Search</a>
+  <a href="#/cards" data-view="cards">Cards</a>
+  <button class="pill ghost" id="captureBtn">+ Capture <span style="opacity:.6"><kbd>Ctrl K</kbd></span></button>
+</nav>
+
+<section id="view-today">
+  <h1>Today</h1>
+  <div id="quoteWrap" style="display:none">
+    <p class="quote" id="quoteText"></p>
+    <div class="quote-src" id="quoteSrc"></div>
+  </div>
+  <div class="row" style="margin-top:18px">
+    <textarea id="capture" class="field" placeholder="NEW THOUGHT — dump it, Ctrl+K anywhere"></textarea>
+  </div>
+  <div class="row">
+    <button class="pill" id="captureSave">Save</button>
+  </div>
+  <hr class="hairline">
+  <div class="batch" id="batchWrap" style="display:none">
+    <h2>Due now</h2>
+    <div id="batch"></div>
+  </div>
+  <div class="streak" id="streakWrap" style="display:none">streak <b id="streak"></b></div>
+</section>
+
+<section id="view-search" style="display:none">
+  <h1>Search</h1>
+  <div class="row">
+    <input id="q" class="field" style="min-height:0;padding:10px 12px" placeholder="find any thought in your own words">
+    <button class="pill" id="goBtn">Search</button>
+  </div>
+  <div id="searchMeta" style="margin-top:14px"></div>
+  <div id="results"></div>
+</section>
+
+<section id="view-cards" style="display:none">
+  <h1>Cards</h1>
+  <div class="tabs" id="decks"></div>
+  <div id="deck"></div>
+  <hr class="hairline">
+  <h2 style="font-size:14px;font-weight:600;letter-spacing:.04em;text-transform:uppercase">Drafts</h2>
+  <div id="drafts"></div>
+</section>
+
+<div class="overlay" id="overlay">
+  <div class="box">
+    <textarea id="capture2" class="field" placeholder="NEW THOUGHT"></textarea>
+    <div class="row">
+      <button class="pill" id="capture2Save">Save</button>
+      <button class="pill ghost" id="capture2Close">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const json = async (path, opts) => {
+  const res = await fetch(path, opts);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || res.status);
+  return body;
+};
+const post = (path, body) => json(path, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body || {}),
+});
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let toastTimer;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+// --- capture --------------------------------------------------------------
+async function capture(text, then) {
+  const t = text.trim();
+  if (!t) return;
+  await post("/api/notes", { text: t });
+  toast("saved");
+  if (then) then();
+}
+function openOverlay() {
+  $("overlay").classList.add("open");
+  $("capture2").value = "";
+  $("capture2").focus();
+}
+$("captureBtn").onclick = openOverlay;
+$("capture2Close").onclick = () => $("overlay").classList.remove("open");
+$("capture2Save").onclick = () => capture($("capture2").value, () => {
+  $("overlay").classList.remove("open");
+  $("capture2").value = "";
+});
+$("captureSave").onclick = () => {
+  capture($("capture").value, () => { $("capture").value = ""; loadToday(); });
+};
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openOverlay(); }
+  if (e.key === "Escape") $("overlay").classList.remove("open");
+});
+
+// --- #/today ---------------------------------------------------------------
+async function loadToday() {
+  const today = await json("/api/today");
+  if (today.quote) {
+    $("quoteWrap").style.display = "";
+    $("quoteText").textContent = today.quote.text;
+    $("quoteSrc").textContent = "— source: note #" + today.quote.sources[0].id;
+  } else $("quoteWrap").style.display = "none";
+
+  const list = $("batch");
+  list.innerHTML = "";
+  if (today.batch.length) {
+    $("batchWrap").style.display = "";
+    const deck = await json("/api/cards?deck=all");
+    const byId = Object.fromEntries(deck.map((c) => [c.id, c]));
+    for (const id of today.batch) {
+      const c = byId[id];
+      if (!c) continue;
+      list.appendChild(cardEl(c, true));
+    }
+  } else $("batchWrap").style.display = "none";
+
+  $("streakWrap").style.display = "";
+  $("streak").textContent = today.streak;
+}
+
+// --- cards (shared renderer) ----------------------------------------------
+const GRADES = [["Again", 1], ["Hard", 2], ["Good", 3], ["Easy", 4]];
+function cardEl(c, dark) {
+  const el = document.createElement("div");
+  el.className = "card" + (dark ? " dark-card" : "");
+  const grades = document.createElement("div");
+  grades.className = "grades";
+  for (const [label, r] of GRADES) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.onclick = async () => {
+      b.disabled = true;
+      await post(`/api/cards/${c.id}/grade`, { rating: r });
+      toast(label);
+      refreshView();
+    };
+    grades.appendChild(b);
+  }
+  el.innerHTML = `<div class="q"></div><div class="a"></div>`;
+  el.querySelector(".q").textContent = c.q;
+  el.querySelector(".a").textContent = c.a;
+  el.appendChild(grades);
+  return el;
+}
+
+// --- #/search --------------------------------------------------------------
+async function doSearch() {
+  const q = $("q").value.trim();
+  if (!q) return;
+  const out = await json("/api/search?q=" + encodeURIComponent(q));
+  $("searchMeta").innerHTML = `showing <span class="badge">${out.mode}</span> · ${out.results.length} result${out.results.length === 1 ? "" : "s"}`;
+  const wrap = $("results");
+  wrap.innerHTML = "";
+  for (const r of out.results) {
+    const el = document.createElement("div");
+    el.className = "result";
+    el.innerHTML = `<div class="text"></div><div class="meta">score ${r.score} · note #${r.id}</div>`;
+    el.querySelector(".text").textContent = r.text;
+    const meta = el.querySelector(".meta");
+    const b = document.createElement("button");
+    b.className = "pill ghost";
+    b.style.marginLeft = "10px";
+    b.style.padding = "2px 12px";
+    b.style.fontSize = "12px";
+    b.textContent = "make card";
+    b.onclick = async () => {
+      await post(`/api/notes/${r.id}/card`, { q: r.text, a: "?" });
+      toast("draft card created — promote it in #/cards");
+    };
+    meta.appendChild(b);
+    wrap.appendChild(el);
+  }
+  if (!out.results.length) wrap.innerHTML = `<div class="empty">nothing found</div>`;
+}
+$("goBtn").onclick = doSearch;
+$("q").addEventListener("keydown", (e) => e.key === "Enter" && doSearch());
+
+// --- #/cards ---------------------------------------------------------------
+let activeDeck = "all";
+async function loadCards() {
+  const lenses = await json("/api/lenses");
+  const tabs = $("decks");
+  tabs.innerHTML = "";
+  const mk = (label, key) => {
+    const t = document.createElement("button");
+    t.className = "tab" + (key === activeDeck ? " active" : "");
+    t.textContent = label;
+    t.onclick = () => { activeDeck = key; loadCards(); };
+    tabs.appendChild(t);
+  };
+  mk("All", "all");
+  for (const l of lenses) mk(l.name, "lens:" + l.id);
+
+  const cards = await json("/api/cards?deck=" + activeDeck);
+  const wrap = $("deck");
+  wrap.innerHTML = "";
+  if (!cards.length) wrap.innerHTML = `<div class="empty">deck is empty</div>`;
+  for (const c of cards) wrap.appendChild(cardEl(c, false));
+
+  const drafts = await json("/api/cards?deck=drafts");
+  const dw = $("drafts");
+  dw.innerHTML = "";
+  if (!drafts.length) dw.innerHTML = `<div class="empty">no drafts</div>`;
+  for (const d of drafts) {
+    const el = document.createElement("div");
+    el.className = "card";
+    el.innerHTML = `<div class="q"></div><div class="a"></div>`;
+    el.querySelector(".q").textContent = d.q;
+    el.querySelector(".a").textContent = d.a;
+    const b = document.createElement("button");
+    b.className = "pill";
+    b.style.marginTop = "10px";
+    b.textContent = "promote";
+    b.onclick = async () => {
+      await post(`/api/cards/${d.id}/promote`);
+      toast("promoted to All");
+      loadCards();
+    };
+    el.appendChild(b);
+    dw.appendChild(el);
+  }
+}
+
+// --- router -----------------------------------------------------------------
+function refreshView() {
+  const v = view();
+  if (v === "today") loadToday();
+  else if (v === "cards") loadCards();
+}
+function view() {
+  const h = location.hash;
+  if (h.startsWith("#/search")) return "search";
+  if (h.startsWith("#/cards")) return "cards";
+  return "today";
+}
+function route() {
+  for (const v of ["today", "search", "cards"]) $("view-" + v).style.display = v === view() ? "" : "none";
+  for (const a of document.querySelectorAll("nav a[data-view]")) a.classList.toggle("active", a.dataset.view === view());
+  refreshView();
+}
+window.addEventListener("hashchange", route);
+if (!location.hash) location.hash = "#/today";
+route();
+</script>
+</body>
+</html>

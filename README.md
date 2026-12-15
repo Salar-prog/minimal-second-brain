@@ -5,6 +5,10 @@
 [![node](https://img.shields.io/badge/node-%E2%89%A524-green)](https://nodejs.org)
 [![build](https://img.shields.io/badge/build-step-none-informational)](https://github.com/Salar-prog/minimal-second-brain)
 
+### Troubleshooting
+If semantic features (auto-linking, semantic search) seem missing, verify your Ollama models are pulled:
+`ollama list` (should show `nomic-embed-text` and `qwen2.5:1.5b`)
+
 **Your thoughts, on your machine.** A local-first second brain: one Node sidecar,
 one portable SQLite file, Ollama for embeddings/chat. No cloud, no API keys, no
 build step. When Ollama is down it degrades to keyword search and verbatim quotes —

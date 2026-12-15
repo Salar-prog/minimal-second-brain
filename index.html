@@ -9,111 +9,128 @@
 <style>
   :root {
     --primary: #00db75;
-    --on-primary: #005700;
-    --navy: #1c273a;
-    --slate: #2e3c52;
-    --canvas: #f4f6f9;
-    --surface: #ffffff;
-    --hair: #d7dbe3;
+    --primary-dim: rgba(0, 219, 117, 0.12);
+    --primary-light: rgba(0, 219, 117, 0.08);
     --ink: #161616;
-    --muted: #343434;
-    --pill: var(--primary);
-    --accent: #0055ff;
+    --paper: #fdfcfb;
+    --canvas: #faf9f6;
+    --muted: #6b7c59;
+    --hair: #d1d9e1;
+    --shadow: 0 1px 2px rgba(0,0,0,0.04);
+    --glow: 0 0 16px rgba(0, 219, 117, 0.18);
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; background: var(--canvas); color: var(--ink);
-    font: 16px/1.5 "Inter", -apple-system, sans-serif;
+    font: 15px/1.6 "Inter", -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
     padding-bottom: 96px;
   }
-  .container { max-width: 800px; margin: 32px auto 0; padding: 0 20px; }
-  nav { display: flex; gap: 4px; margin-bottom: 32px; background: #fff; padding: 4px; border-radius: 12px; border: 1px solid var(--hair); }
-  nav a {
-    text-decoration: none; color: var(--muted); font-size: 13px; font-weight: 600;
-    padding: 8px 16px; border-radius: 8px; transition: all 0.2s;
+  .container { max-width: 720px; margin: 32px auto 0; padding: 0 20px; }
+  
+  nav { 
+    display: flex; gap: 4px; margin-bottom: 32px; 
+    background: var(--paper); padding: 4px 8px; 
+    border-radius: 10px; border: 1px solid var(--hair);
+    box-shadow: var(--shadow);
   }
-  nav a.active { background: var(--canvas); color: var(--navy); }
-  nav a:hover:not(.active) { background: #fafafa; }
-  .pill {
-    background: var(--primary); color: var(--on-primary); border: 1px solid #48a35a;
-    border-radius: 8px; padding: 10px 20px; font-size: 14px; cursor: pointer;
-    font-weight: 600; transition: transform 0.1s;
+  nav a { 
+    flex: 1; text-align: center; padding: 8px 12px; border-radius: 8px;
+    text-decoration: none; color: var(--muted); font-weight: 500;
+    transition: background 0.2s ease, color 0.2s ease;
+    font-family: 'Space Grotesk', sans-serif;
   }
-  .pill:active { transform: translateY(1px); }
-  .pill.ghost { background: transparent; color: var(--ink); border: 1px solid var(--hair); }
-  .pill:disabled { opacity: .4; cursor: default; }
-  h1 { font-family: "Space Grotesk", sans-serif; font-size: 32px; font-weight: 500; margin: 0 0 24px; letter-spacing: -0.02em; }
-  h2 { font-family: "Space Grotesk", sans-serif; font-size: 18px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 16px; }
-  .hairline { border: 0; border-top: 1px solid var(--hair); margin: 32px 0; }
-  .quote { font-family: "Space Grotesk", sans-serif; font-size: 24px; font-weight: 400; line-height: 1.4; color: var(--navy); margin: 0; }
-  .quote-src { font-family: "Space Mono", monospace; font-size: 12px; color: var(--muted); margin-top: 16px; text-transform: uppercase; letter-spacing: 0.1em; }
-  .field {
-    width: 100%; border: 1px solid var(--hair); border-radius: 12px; padding: 16px;
-    font: inherit; background: var(--surface); transition: border-color 0.2s;
+  nav a.active { background: var(--primary); color: var(--ink); }
+  nav a:hover:not(.active) { background: var(--primary-light); color: var(--primary); }
+  
+  h1, h2, h3 { font-family: 'Space Grotesk', sans-serif; font-weight: 700; margin: 0 0 12px; letter-spacing: -0.01em; }
+  
+  .capture-area { position: relative; margin-bottom: 40px; }
+  .capture-input {
+    width: 100%; padding: 16px 20px; border-radius: 16px;
+    border: 2px solid var(--hair); background: var(--paper);
+    font: inherit; font-size: 1em; color: var(--ink);
+    box-shadow: var(--shadow); transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    outline: none;
   }
-  .field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,85,255,0.1); }
-  .row { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
-  .card { background: var(--surface); border: 1px solid var(--hair); border-radius: 16px; padding: 24px; margin-bottom: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
-  .card .q { font-family: "Space Grotesk", sans-serif; font-size: 18px; font-weight: 500; color: var(--navy); }
-  .card .a { color: var(--muted); margin-top: 12px; white-space: pre-wrap; font-size: 15px; }
-  .grades { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
-  .grades button {
-    border: 1px solid var(--hair); background: var(--surface); border-radius: 999px;
-    padding: 6px 16px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--muted);
+  .capture-input:focus { border-color: var(--primary); box-shadow: var(--glow); }
+  
+  .card {
+    background: var(--paper); padding: 20px; border-radius: 16px;
+    border: 1px solid var(--hair); margin-bottom: 18px;
+    box-shadow: var(--shadow); transition: transform 0.15s ease, box-shadow 0.15s ease;
   }
-  .grades button:hover { background: var(--canvas); border-color: #c8cdd6; }
-  .batch {
-    background: var(--navy); color: #fff; border-radius: 20px; padding: 32px; margin-top: 24px;
+  .card:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+  
+  .note-meta { font-family: 'Space Mono', monospace; font-size: 0.7rem; color: var(--muted); margin-bottom: 6px; opacity: 0.7; }
+  
+  .tag { 
+    display: inline-block; padding: 3px 8px; border-radius: 6px;
+    font-size: 0.7rem; font-weight: 600; margin-right: 4px;
+    color: var(--muted);
   }
-  .batch h2 { color: var(--primary); }
-  .batch .card { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); }
-  .batch .card .q { color: #fff; }
-  .batch .card .a { color: #b7bbc0; }
-  .batch .grades button { background: transparent; border-color: #3d4f6c; color: #fafafa; }
-  .batch .grades button:hover { background: #2e3c52; }
-  .streak { position: fixed; right: 24px; bottom: 24px; font-size: 14px; background: var(--surface); padding: 12px 20px; border-radius: 999px; border: 1px solid var(--hair); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-  .streak b { color: var(--navy); }
-  .badge {
-    display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .05em;
-    text-transform: uppercase; padding: 2px 10px; border-radius: 999px;
-    background: #e8f7ed; color: var(--on-primary); border: 1px solid #c3e6cb; vertical-align: middle;
+  .tag.lens { background: var(--ink); color: #fff; }
+  
+  .btn {
+    padding: 8px 16px; border-radius: 8px; border: none;
+    font-weight: 600; cursor: pointer; transition: all 0.15s ease;
+    font-family: inherit;
   }
-  .result { padding: 16px 0; border-bottom: 1px solid var(--hair); }
-  .result .text { white-space: pre-wrap; }
-  .result .meta { color: var(--muted); font-size: 12px; margin-top: 8px; }
-  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-  .tab {
-    border: 1px solid var(--hair); border-radius: 999px; padding: 6px 16px;
-    font-size: 13px; cursor: pointer; background: var(--surface); font-weight: 500;
+  .btn-primary { background: var(--primary); color: #051502; }
+  .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  
+  .view { display: none; animation: fadeIn 0.3s ease forwards; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .quote-box {
+    font-family: 'Space Grotesk', sans-serif; font-size: 1.3rem;
+    line-height: 1.4; font-weight: 500; margin-bottom: 24px;
+    padding: 24px; background: var(--ink); color: #fff; border-radius: 18px;
+    position: relative; overflow: hidden;
   }
-  .tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
-  .empty { color: var(--muted); padding: 24px 0; }
+  .quote-box::after {
+    content: '"'; position: absolute; top: -16px; right: 16px;
+    font-size: 100px; opacity: 0.08; font-family: serif;
+  }
+
+  #graph-container {
+    width: 100%; height: 460px; background: var(--paper);
+    border-radius: 18px; border: 1px solid var(--hair);
+    cursor: grab; overflow: hidden;
+    margin: 24px 0;
+  }
+  
   .toast {
-    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
-    background: var(--navy); color: #fff; border-radius: 999px; padding: 10px 20px;
-    font-size: 13px; opacity: 0; transition: opacity .25s; pointer-events: none;
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: #fff; padding: 8px 16px;
+    border-radius: 8px; font-weight: 500; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    z-index: 1000; opacity: 0; transition: all 0.2s ease;
   }
-  .toast.show { opacity: 1; }
-  .overlay {
-    position: fixed; inset: 0; background: rgba(28,39,58,.4); backdrop-filter: blur(4px);
-    display: none; align-items: center; justify-content: center; z-index: 100;
+  .toast.visible { opacity: 1; transform: translateX(-50%) translateY(-6px); }
+
+  /* SRS Specifics */
+  .srs-card { text-align: center; padding: 40px 20px; }
+  .srs-q { font-size: 1.2rem; font-weight: 600; margin-bottom: 20px; }
+  .srs-a { font-size: 1rem; color: var(--muted); margin-bottom: 20px; display: none; }
+  .srs-controls { display: none; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+  /* Settings */
+  .setting-row { 
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 0; border-bottom: 1px solid var(--hair);
   }
-  .overlay.open { display: flex; }
-  .overlay .box { background: var(--surface); border-radius: 20px; padding: 32px; width: min(600px, 92vw); box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
-  kbd {
-    font-family: inherit; font-size: 11px; border: 1px solid var(--hair);
-    border-radius: 4px; padding: 1px 5px; color: var(--muted);
+  .setting-row:last-child { border-bottom: none; }
+  select, input[type="text"] {
+    padding: 6px 10px; border-radius: 6px; border: 1px solid var(--hair);
+    background: var(--paper); font-family: inherit; font-size: 0.95em;
   }
 </style>
 </head>
 <body>
-<header>
-  <h1>SECOND BRAIN</h1>
-  <button class="pill navy" id="captureBtn">+ Capture <span style="opacity:.6"><kbd>Ctrl K</kbd></span></button>
-</header>
 
 <div class="container">
-  <nav id="nav">
+  <nav>
     <a href="#/today" data-view="today">Today</a>
     <a href="#/search" data-view="search">Search</a>
     <a href="#/cards" data-view="cards">Cards</a>
@@ -121,367 +138,297 @@
     <a href="#/settings" data-view="settings">Settings</a>
   </nav>
 
-  <section id="view-today">
-    <h1>Today</h1>
-    <div id="quoteWrap" class="quote-wrap" style="display:none">
-      <p class="quote" id="quoteText"></p>
-      <div class="quote-src" id="quoteSrc"></div>
-    </div>
-    <div class="row" style="margin-top:18px">
-      <textarea id="capture" class="field" placeholder="NEW THOUGHT — dump it, Ctrl+K anywhere"></textarea>
-    </div>
-    <div class="row">
-      <button class="pill" id="captureSave">Save</button>
-    </div>
-    <hr class="hairline">
-    <div class="batch" id="batchWrap" style="display:none">
-      <h2>Due now</h2>
-      <div id="batch"></div>
-    </div>
-    <div class="streak" id="streakWrap" style="display:none">streak <b id="streak"></b></div>
-  </section>
-
-<section id="view-search" style="display:none">
-  <h1>Search</h1>
-  <div class="row">
-    <input id="q" class="field" style="min-height:0;padding:10px 12px" placeholder="find any thought in your own words">
-    <button class="pill" id="goBtn">Search</button>
+  <div class="capture-area">
+    <input type="text" id="capture" class="capture-input" placeholder="Dump a thought... (Ctrl+K to focus)">
   </div>
-  <div id="searchMeta" style="margin-top:14px"></div>
-  <div id="results"></div>
-</section>
 
-<section id="view-cards" style="display:none">
-  <h1>Cards</h1>
-  <div class="tabs" id="decks"></div>
-  <div id="deck"></div>
-  <hr class="hairline">
-  <h2 style="font-size:14px;font-weight:600;letter-spacing:.04em;text-transform:uppercase">Drafts</h2>
-  <div id="drafts"></div>
-</section>
+  <div id="today" class="view">
+    <div id="daily-quote" class="quote-box">Deep breaths. Your brain is a garden.</div>
+    <div id="today-stats" style="margin-bottom: 20px; font-weight: 500; color: var(--muted);"></div>
+    <h2>Due Today</h2>
+    <div id="due-list"></div>
+  </div>
 
-<section id="view-graph" style="display:none">
-  <h1>Graph</h1>
-  <div id="graphEmpty" class="empty" style="display:none">no linked notes yet — share a lens or pin a tag</div>
-  <canvas id="graphCanvas" style="display:block;width:100%;border:1px solid var(--hair);border-radius:10px"></canvas>
-  <div id="graphLegend" style="margin-top:10px;font-size:12px;color:var(--muted)"></div>
-</section>
+  <div id="search" class="view">
+    <div id="search-results"></div>
+  </div>
 
-<section id="view-settings" style="display:none">
-  <h1>Settings</h1>
-  <div class="row"><input id="setEmbed" class="field" style="min-height:0;padding:10px 12px" placeholder="embed model (e.g. nomic-embed-text)"></div>
-  <div class="row"><input id="setChat" class="field" style="min-height:0;padding:10px 12px" placeholder="chat model"></div>
-  <div class="row"><input id="setBatch" class="field" type="number" min="1" style="min-height:0;padding:10px 12px;width:120px" placeholder="batch size"></div>
-  <div class="row"><button class="pill" id="setSave">Save</button> <span id="ollamaState" style="font-size:12px;color:var(--muted)"></span></div>
-</section>
+  <div id="cards" class="view">
+    <div style="display: flex; gap: 6px; margin-bottom: 16px;">
+      <button class="btn btn-primary" onclick="filterCards('all')">All</button>
+      <button class="btn" onclick="filterCards('active')">Active</button>
+      <button class="btn" onclick="filterCards('drafts')">Drafts</button>
+    </div>
+    <div id="card-list"></div>
+  </div>
 
-</div> <!-- .container -->
+  <div id="graph" class="view">
+    <div id="graph-container"></div>
+    <div style="margin-top: 12px; display: flex; gap: 10px; font-size: 0.8rem; color: var(--muted);">
+      <span><span style="color:var(--primary)">●</span> Semantic</span>
+      <span><span style="color:var(--ink)">●</span> Tag/Lens</span>
+    </div>
+  </div>
 
-<div class="overlay" id="overlay">
-  <div class="box">
-    <textarea id="capture2" class="field" placeholder="NEW THOUGHT"></textarea>
-    <div class="row">
-      <button class="pill" id="capture2Save">Save</button>
-      <button class="pill ghost" id="capture2Close">Cancel</button>
+  <div id="settings" class="view">
+    <div class="card">
+      <div class="setting-row">
+        <div>
+          <strong>Embed Model</strong>
+          <div style="font-size: 0.75rem; color: var(--muted);">Used for semantic search and linking</div>
+        </div>
+        <select id="set-embed-model" onchange="saveSetting('embed_model', this.value)"></select>
+      </div>
+      <div class="setting-row">
+        <div>
+          <strong>Chat Model</strong>
+          <div style="font-size: 0.75rem; color: var(--muted);">Used for generating daily quotes</div>
+        </div>
+        <select id="set-chat-model" onchange="saveSetting('chat_model', this.value)"></select>
+      </div>
+      <div class="setting-row">
+        <div>
+          <strong>Ollama URL</strong>
+        </div>
+        <input type="text" id="set-ollama-url" onblur="saveSetting('ollama_base_url', this.value)">
+      </div>
     </div>
   </div>
 </div>
-<div class="toast" id="toast"></div>
 
+<div id="toast" class="toast">Note captured</div>
+
+<script src="https://unpkg.com/d3@7"></script>
 <script>
-const $ = (id) => document.getElementById(id);
-const json = async (path, opts) => {
-  const res = await fetch(path, opts);
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || res.status);
-  return body;
-};
-const post = (path, body) => json(path, {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify(body || {}),
-});
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-let toastTimer;
-function toast(msg) {
-  const t = $("toast");
-  t.textContent = msg;
-  t.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
-}
-
-// --- capture --------------------------------------------------------------
-async function capture(text, then) {
-  const t = text.trim();
-  if (!t) return;
-  await post("/api/notes", { text: t });
-  toast("saved");
-  if (then) then();
-}
-function openOverlay() {
-  $("overlay").classList.add("open");
-  $("capture2").value = "";
-  $("capture2").focus();
-}
-$("captureBtn").onclick = openOverlay;
-$("capture2Close").onclick = () => $("overlay").classList.remove("open");
-$("capture2Save").onclick = () => capture($("capture2").value, () => {
-  $("overlay").classList.remove("open");
-  $("capture2").value = "";
-});
-$("captureSave").onclick = () => {
-  capture($("capture").value, () => { $("capture").value = ""; loadToday(); });
-};
-document.addEventListener("keydown", (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openOverlay(); }
-  if (e.key === "Escape") $("overlay").classList.remove("open");
-});
-
-// --- #/today ---------------------------------------------------------------
-async function loadToday() {
-  const today = await json("/api/today");
-  if (today.quote) {
-    $("quoteWrap").style.display = "";
-    $("quoteText").textContent = today.quote.text;
-    $("quoteSrc").textContent = today.quote.mode + " — source: note #" + today.quote.sources[0].id;
-  } else $("quoteWrap").style.display = "none";
-
-  const list = $("batch");
-  list.innerHTML = "";
-  if (today.batch.length) {
-    $("batchWrap").style.display = "";
-    const deck = await json("/api/cards?deck=all");
-    const byId = Object.fromEntries(deck.map((c) => [c.id, c]));
-    for (const id of today.batch) {
-      const c = byId[id];
-      if (!c) continue;
-      list.appendChild(cardEl(c, true));
-    }
-  } else $("batchWrap").style.display = "none";
-
-  $("streakWrap").style.display = "";
-  $("streak").textContent = today.streak;
-}
-
-// --- cards (shared renderer) ----------------------------------------------
-const GRADES = [["Again", 1], ["Hard", 2], ["Good", 3], ["Easy", 4]];
-function cardEl(c, dark) {
-  const el = document.createElement("div");
-  el.className = "card" + (dark ? " dark-card" : "");
-  const grades = document.createElement("div");
-  grades.className = "grades";
-  for (const [label, r] of GRADES) {
-    const b = document.createElement("button");
-    b.textContent = label;
-    b.onclick = async () => {
-      b.disabled = true;
-      await post(`/api/cards/${c.id}/grade`, { rating: r });
-      toast(label);
-      refreshView();
-    };
-    grades.appendChild(b);
-  }
-  el.innerHTML = `<div class="q"></div><div class="a"></div>`;
-  el.querySelector(".q").textContent = c.q;
-  el.querySelector(".a").textContent = c.a;
-  el.appendChild(grades);
-  return el;
-}
-
-// --- #/search --------------------------------------------------------------
-async function doSearch() {
-  const q = $("q").value.trim();
-  if (!q) return;
-  const out = await json("/api/search?q=" + encodeURIComponent(q));
-  $("searchMeta").innerHTML = `showing <span class="badge">${out.mode}</span> · ${out.results.length} result${out.results.length === 1 ? "" : "s"}`;
-  const wrap = $("results");
-  wrap.innerHTML = "";
-  for (const r of out.results) {
-    const el = document.createElement("div");
-    el.className = "result";
-    el.innerHTML = `<div class="text"></div><div class="meta">score ${r.score} · note #${r.id}</div>`;
-    el.querySelector(".text").textContent = r.text;
-    const meta = el.querySelector(".meta");
-    const b = document.createElement("button");
-    b.className = "pill ghost";
-    b.style.marginLeft = "10px";
-    b.style.padding = "2px 12px";
-    b.style.fontSize = "12px";
-    b.textContent = "make card";
-    b.onclick = async () => {
-      await post(`/api/notes/${r.id}/card`, { q: r.text, a: "?" });
-      toast("draft card created — promote it in #/cards");
-    };
-    meta.appendChild(b);
-    wrap.appendChild(el);
-  }
-  if (!out.results.length) wrap.innerHTML = `<div class="empty">nothing found</div>`;
-}
-$("goBtn").onclick = doSearch;
-$("q").addEventListener("keydown", (e) => e.key === "Enter" && doSearch());
-
-// --- #/cards ---------------------------------------------------------------
-let activeDeck = "all";
-async function loadCards() {
-  const lenses = await json("/api/lenses");
-  const tabs = $("decks");
-  tabs.innerHTML = "";
-  const mk = (label, key) => {
-    const t = document.createElement("button");
-    t.className = "tab" + (key === activeDeck ? " active" : "");
-    t.textContent = label;
-    t.onclick = () => { activeDeck = key; loadCards(); };
-    tabs.appendChild(t);
+  const $ = id => document.getElementById(id);
+  const toast = msg => {
+    $('toast').innerText = msg;
+    $('toast').classList.add('visible');
+    setTimeout(() => $('toast').classList.remove('visible'), 1800);
   };
-  mk("All", "all");
-  for (const l of lenses) mk(l.name, "lens:" + l.id);
 
-  const cards = await json("/api/cards?deck=" + activeDeck);
-  const wrap = $("deck");
-  wrap.innerHTML = "";
-  if (!cards.length) wrap.innerHTML = `<div class="empty">deck is empty</div>`;
-  for (const c of cards) wrap.appendChild(cardEl(c, false));
+  // Router
+  const views = ['today', 'search', 'cards', 'graph', 'settings'];
+  async function router() {
+    const hash = location.hash.slice(2) || 'today'; // strips #/
+    views.forEach(v => {
+      $(v).classList.toggle('active', v === hash);
+      $(\`nav-\${v}\`).classList.toggle('active', v === hash);
+    });
 
-  const drafts = await json("/api/cards?deck=drafts");
-  const dw = $("drafts");
-  dw.innerHTML = "";
-  if (!drafts.length) dw.innerHTML = `<div class="empty">no drafts</div>`;
-  for (const d of drafts) {
-    const el = document.createElement("div");
-    el.className = "card";
-    el.innerHTML = `<div class="q"></div><div class="a"></div>`;
-    el.querySelector(".q").textContent = d.q;
-    el.querySelector(".a").textContent = d.a;
-    const b = document.createElement("button");
-    b.className = "pill";
-    b.style.marginTop = "10px";
-    b.textContent = "promote";
-    b.onclick = async () => {
-      await post(`/api/cards/${d.id}/promote`);
-      toast("promoted to All");
-      loadCards();
+    if (hash === 'today') renderToday();
+    if (hash === 'cards') renderCards();
+    if (hash === 'graph') renderGraph();
+    if (hash === 'settings') renderSettings();
+  }
+  window.addEventListener('hashchange', router);
+  window.addEventListener('load', router);
+
+  // Capture
+  $('capture').addEventListener('keydown', async e => {
+    if (e.key === 'Enter' && e.target.value.trim()) {
+      const text = e.target.value;
+      e.target.value = '';
+      const res = await fetch('/api/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+      if (res.ok) {
+        toast('Note captured');
+        if (location.hash === '#/today') renderToday();
+      }
+    }
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey && e.key === 'k') {
+      e.preventDefault();
+      $('capture').focus();
+    }
+  });
+
+  // Views
+  async function renderToday() {
+    const res = await fetch('/api/today');
+    const data = await res.json();
+    $('daily-quote').innerText = data.quote;
+    $('today-stats').innerText = `🔥 ${data.streak} day streak | ${data.due.length} cards due`;
+    
+    $('due-list').innerHTML = data.due.map(c => `
+      <div class="card srs-card" id="card-${c.id}">
+        <div class="srs-q">${c.q}</div>
+        <div class="srs-a" id="ans-${c.id}">${c.a}</div>
+        <button class="btn btn-primary" id="btn-show-${c.id}" onclick="showAnswer(${c.id})">Show Answer</button>
+        <div class="srs-controls" id="ctrls-${c.id}">
+          <button class="btn" style="background:#fee2e2" onclick="grade(${c.id}, 1)">Again</button>
+          <button class="btn" style="background:#fef3c7" onclick="grade(${c.id}, 2)">Hard</button>
+          <button class="btn" style="background:#dcfce7" onclick="grade(${c.id}, 3)">Good</button>
+          <button class="btn" style="background:#dbeafe" onclick="grade(${c.id}, 4)">Easy</button>
+        </div>
+      </div>
+    `).join('') || '<div class="card">No cards due today. Good job!</div>';
+  }
+
+  function showAnswer(id) {
+    $(`ans-${id}`).style.display = 'block';
+    $(`ctrls-${id}`).style.display = 'flex';
+    $(`btn-show-${id}`).style.display = 'none';
+  }
+
+  async function grade(id, r) {
+    await fetch(`/api/cards/${id}/grade`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rating: r })
+    });
+    $(`card-${id}`).style.opacity = '0.5';
+    $(`card-${id}`).style.pointerEvents = 'none';
+    toast('Graded');
+  }
+
+  async function renderCards(deck = 'all') {
+    const res = await fetch(`/api/cards?deck=${deck}`);
+    const cards = await res.json();
+    $('card-list').innerHTML = cards.map(c => `
+      <div class="card">
+        <div class="note-meta">CARD #${c.id} — ${c.status.toUpperCase()}</div>
+        <div style="font-weight:600; margin-bottom:6px;">${c.q}</div>
+        <div style="color:var(--muted)">${c.a}</div>
+        ${c.status === 'draft' ? `<button class="btn btn-primary" style="margin-top:12px" onclick="promote(${c.id})">Promote to Active</button>` : ''}
+      </div>
+    `).join('');
+  }
+
+  async function promote(id) {
+    await fetch(`/api/cards/${id}/promote`, { method: 'POST' });
+    renderCards();
+    toast('Card activated');
+  }
+
+  function filterCards(deck) {
+    renderCards(deck);
+  }
+
+  // Search
+  $('capture').addEventListener('input', async e => {
+    if (location.hash !== '#/search') return;
+    const q = e.target.value;
+    if (q.length < 2) { $('search-results').innerHTML = ''; return; }
+    const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+    const results = await res.json();
+    $('search-results').innerHTML = results.map(r => `
+      <div class="card">
+        <div class="note-meta">NOTE #${r.id} — ${new Date(r.created_at).toLocaleDateString()}</div>
+        <div style="margin-bottom:8px">${r.text}</div>
+        <div id="links-${r.id}">
+          ${r.tags?.map(t => `<span class="tag">${t}</span>`).join('') || ''}
+          ${r.lenses?.map(l => `<span class="tag lens">${l}</span>`).join('') || ''}
+        </div>
+        <button class="btn" style="margin-top:8px; font-size:0.75rem; padding:4px 8px" onclick="showAddCard(${r.id})">+ Add Card</button>
+        <div id="add-card-${r.id}" style="display:none; margin-top:8px; border-top:1px solid var(--hair); padding-top:8px">
+          <input type="text" id="q-${r.id}" placeholder="Question" style="width:100%; margin-bottom:4px">
+          <input type="text" id="a-${r.id}" placeholder="Answer" style="width:100%; margin-bottom:4px">
+          <button class="btn btn-primary" onclick="addCard(${r.id})">Create Card</button>
+        </div>
+      </div>
+    `).join('');
+  });
+
+  function showAddCard(id) {
+    $(`add-card-${id}`).style.display = 'block';
+  }
+
+  async function addCard(id) {
+    const q = $(`q-${id}`).value;
+    const a = $(`a-${id}`).value;
+    await fetch(`/api/notes/${id}/card`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ q, a })
+    });
+    $(`add-card-${id}`).style.display = 'none';
+    toast('Card created');
+  }
+
+  // Graph
+  async function renderGraph() {
+    const res = await fetch('/api/graph');
+    const data = await res.json();
+    
+    const container = $('graph-container');
+    container.innerHTML = '';
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+
+    const svg = d3.select('#graph-container').append('svg')
+      .attr('width', width)
+      .attr('height', height)
+      .call(d3.zoom().on('zoom', (e) => g.attr('transform', e.transform)));
+
+    const g = svg.append('g');
+
+    const simulation = d3.forceSimulation(data.nodes)
+      .force('link', d3.forceLink(data.links).id(d => d.id).distance(100))
+      .force('charge', d3.forceManyBody().strength(-200))
+      .force('center', d3.forceCenter(width / 2, height / 2));
+
+    const link = g.append('g')
+      .selectAll('line')
+      .data(data.links)
+      .join('line')
+      .attr('stroke', d => d.type === 'semantic' ? 'var(--primary)' : 'var(--ink)')
+      .attr('stroke-opacity', 0.2)
+      .attr('stroke-width', d => d.type === 'semantic' ? 2 : 1);
+
+    const node = g.append('g')
+      .selectAll('circle')
+      .data(data.nodes)
+      .join('circle')
+      .attr('r', 5)
+      .attr('fill', 'var(--ink)')
+      .call(drag(simulation));
+
+    node.append('title').text(d => d.text);
+
+    simulation.on('tick', () => {
+      link.attr('x1', d => d.source.x).attr('y1', d => d.source.y)
+          .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+      node.attr('cx', d => d.x).attr('cy', d => d.y);
+    });
+
+    function drag(sim) {
+      return d3.drag()
+        .on('start', (e, d) => { if (!e.active) sim.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+        .on('drag', (e, d) => { d.fx = e.x; d.fy = e.y; })
+        .on('end', (e, d) => { if (!e.active) sim.alphaTarget(0); d.fx = null; d.fy = null; });
+    }
+  }
+
+  // Settings
+  async function renderSettings() {
+    const res = await fetch('/api/settings');
+    const s = await res.json();
+    const ollama = await fetch('/api/ollama').then(r => r.json());
+    
+    const models = ollama.models || [];
+    const populate = (id, current) => {
+      $(id).innerHTML = models.map(m => `<option value="${m.name}" ${m.name === current ? 'selected' : ''}>${m.name}</option>`).join('') || `<option>${current}</option>`;
     };
-    el.appendChild(b);
-    dw.appendChild(el);
+    
+    populate('set-embed-model', s.embed_model);
+    populate('set-chat-model', s.chat_model);
+    $('set-ollama-url').value = s.ollama_base_url;
   }
-}
 
-// --- #/graph ---------------------------------------------------------------
-const LENS_COLORS = ["#171717", "#0066cc", "#b45309", "#047857", "#7c3aed", "#be123c"];
-const lensColorMap = {};
-function lensColor(l) {
-  if (!l) return "#a1a1aa";
-  if (!lensColorMap[l]) lensColorMap[l] = LENS_COLORS[Object.keys(lensColorMap).length % LENS_COLORS.length];
-  return lensColorMap[l];
-}
-let graphRAF = 0;
-async function loadGraph() {
-  cancelAnimationFrame(graphRAF);
-  const g = await json("/api/graph");
-  const canvas = $("graphCanvas");
-  const ctx = canvas.getContext("2d");
-  const W = canvas.clientWidth || 640;
-  canvas.width = W;
-  const H = canvas.height = Math.round(W * 0.6);
-  if (!g.nodes.length) { $("graphEmpty").style.display = ""; return; }
-  $("graphEmpty").style.display = "none";
-  const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 3;
-  const pts = g.nodes.map((n, i) => {
-    const a = (i / g.nodes.length) * Math.PI * 2;
-    return { ...n, x: cx + R * Math.cos(a), y: cy + R * Math.sin(a), vx: 0, vy: 0 };
-  });
-  const byId = Object.fromEntries(pts.map((p) => [p.id, p]));
-  const edges = g.edges.filter((e) => byId[e.a] && byId[e.b]);
-  const legend = [...new Set(pts.map((p) => p.lens).filter(Boolean))]
-    .map((l) => `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${lensColor(l)};margin:0 4px 0 10px"></span>${esc(l)}`).join("");
-  $("graphLegend").innerHTML = legend;
-  let frame = 0;
-  function draw() {
-    ctx.clearRect(0, 0, W, H);
-    for (const e of edges) {
-      const A = byId[e.a], B = byId[e.b];
-      ctx.strokeStyle = "rgba(23,23,23," + (0.15 + e.score * 0.6).toFixed(2) + ")";
-      ctx.lineWidth = 1 + e.score;
-      ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
-    }
-    for (const p of pts) {
-      ctx.fillStyle = lensColor(p.lens);
-      ctx.beginPath(); ctx.arc(p.x, p.y, 8 + p.tagCount, 0, 7); ctx.fill();
-      ctx.fillStyle = "#71717a"; ctx.font = "11px sans-serif";
-      ctx.fillText("#" + p.id, p.x + 11, p.y - 8);
-    }
+  async function saveSetting(key, value) {
+    await fetch('/api/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ [key]: value })
+    });
+    toast('Setting saved');
   }
-  function step() {
-    if (view() !== "graph" || frame > 240) return;
-    const alpha = 1 - frame / 240;
-    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) { // repulsion
-      const dx = pts[j].x - pts[i].x, dy = pts[j].y - pts[i].y;
-      const d2 = dx * dx + dy * dy || 1;
-      const f = (1600 / d2) * alpha;
-      const fx = (dx / Math.sqrt(d2)) * f, fy = (dy / Math.sqrt(d2)) * f;
-      pts[i].vx -= fx; pts[i].vy -= fy; pts[j].vx += fx; pts[j].vy += fy;
-    }
-    for (const e of edges) { // springs: stronger score -> shorter
-      const A = byId[e.a], B = byId[e.b];
-      const dx = B.x - A.x, dy = B.y - A.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-      const f = (d - (160 - e.score * 60)) * 0.02;
-      A.vx += (dx / d) * f; A.vy += (dy / d) * f; B.vx -= (dx / d) * f; B.vy -= (dy / d) * f;
-    }
-    for (const p of pts) { p.vx += (cx - p.x) * 0.002; p.vy += (cy - p.y) * 0.002; p.x += (p.vx *= 0.85); p.y += (p.vy *= 0.85); }
-    draw();
-    frame++;
-    graphRAF = requestAnimationFrame(step);
-  }
-  step();
-}
-
-// --- #/settings --------------------------------------------------------------
-async function loadSettings() {
-  const s = await json("/api/settings");
-  $("setEmbed").value = s.embedModel;
-  $("setChat").value = s.chatModel;
-  $("setBatch").value = s.batchSize;
-  const o = await json("/api/ollama");
-  $("ollamaState").textContent = o.online ? "Ollama online · " + (o.models.join(", ") || "no models") : "Ollama offline";
-}
-$("setSave").addEventListener("click", async () => {
-  await json("/api/settings", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      embedModel: $("setEmbed").value || undefined,
-      chatModel: $("setChat").value || undefined,
-      batchSize: parseInt($("setBatch").value, 10) || undefined,
-    }),
-  });
-  toast("saved");
-});
-
-// --- router -----------------------------------------------------------------
-function refreshView() {
-  const v = view();
-  if (v === "today") loadToday();
-  else if (v === "cards") loadCards();
-  else if (v === "graph") loadGraph();
-  else if (v === "settings") loadSettings();
-}
-function view() {
-  const h = location.hash;
-  if (h.startsWith("#/search")) return "search";
-  if (h.startsWith("#/cards")) return "cards";
-  if (h.startsWith("#/graph")) return "graph";
-  if (h.startsWith("#/settings")) return "settings";
-  return "today";
-}
-function route() {
-  for (const v of ["today", "search", "cards", "graph", "settings"]) $("view-" + v).style.display = v === view() ? "" : "none";
-  for (const a of document.querySelectorAll("nav a[data-view]")) a.classList.toggle("active", a.dataset.view === view());
-  refreshView();
-}
-window.addEventListener("hashchange", route);
-if (!location.hash) location.hash = "#/today";
-route();
 </script>
 </body>
 </html>

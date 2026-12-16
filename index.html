@@ -223,7 +223,7 @@
     const hash = location.hash.slice(2) || 'today';
     views.forEach(v => {
       const viewEl = $(v);
-      const navEl = $(\`nav-\${v}\`);
+      const navEl = $(`nav-${v}`);
       if (viewEl) viewEl.classList.toggle('active', v === hash);
       if (navEl) navEl.classList.toggle('active', v === hash);
     });
@@ -270,25 +270,25 @@
 
   async function performSearch(q) {
     if (!q) { $('search-results').innerHTML = ''; return; }
-    const res = await fetch(\`/api/search?q=\${encodeURIComponent(q)}\`);
+    const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
     const data = await res.json();
     const results = data.results || [];
-    $('search-results').innerHTML = results.map(r => \`
+    $('search-results').innerHTML = results.map(r => `
       <div class="card">
-        <div class="note-meta">NOTE #\${r.id}</div>
-        <div style="margin-bottom:12px; font-size:1.1rem">\${r.text}</div>
-        <div id="links-\${r.id}">
-          \${r.tags?.map(t => \`<span class="tag">\${t}</span>\`).join('') || ''}
-          \${r.lenses?.map(l => \`<span class="tag lens">\${l}</span>\`).join('') || ''}
+        <div class="note-meta">NOTE #${r.id}</div>
+        <div style="margin-bottom:12px; font-size:1.1rem">${r.text}</div>
+        <div id="links-${r.id}">
+          ${r.tags?.map(t => `<span class="tag">${t}</span>`).join('') || ''}
+          ${r.lenses?.map(l => `<span class="tag lens">${l}</span>`).join('') || ''}
         </div>
-        <button class="btn" style="margin-top:12px; font-size:0.75rem" onclick="showAddCard(\${r.id})">+ Ritualize (Create Card)</button>
-        <div id="add-card-\${r.id}" style="display:none; margin-top:16px; border-top:1px solid var(--hair); padding-top:16px">
-          <input type="text" id="q-\${r.id}" placeholder="Question" style="width:100%; margin-bottom:8px">
-          <input type="text" id="a-\${r.id}" placeholder="Answer" style="width:100%; margin-bottom:8px">
-          <button class="btn btn-primary" onclick="addCard(\${r.id})">Save Card</button>
+        <button class="btn" style="margin-top:12px; font-size:0.75rem" onclick="showAddCard(${r.id})">+ Ritualize (Create Card)</button>
+        <div id="add-card-${r.id}" style="display:none; margin-top:16px; border-top:1px solid var(--hair); padding-top:16px">
+          <input type="text" id="q-${r.id}" placeholder="Question" style="width:100%; margin-bottom:8px">
+          <input type="text" id="a-${r.id}" placeholder="Answer" style="width:100%; margin-bottom:8px">
+          <button class="btn btn-primary" onclick="addCard(${r.id})">Save Card</button>
         </div>
       </div>
-    \`).join('');
+    `).join('');
   }
 
   // Today Ritual
@@ -301,56 +301,56 @@
       $('quote-source').innerText = data.quote.sources?.[0]?.text.slice(0, 40) + '...';
     }
     
-    $('today-stats').innerText = \`STREAK: \${data.streak} DAYS | BATCH: \${data.batch.length} CARDS\`;
+    $('today-stats').innerText = `STREAK: ${data.streak} DAYS | BATCH: ${data.batch.length} CARDS`;
     $('due-header').innerText = data.batch.length > 0 ? 'Ritual' : 'Peace';
     
-    $('due-list').innerHTML = data.batch.map(c => \`
-      <div class="card srs-card" id="card-\${c.id}">
-        <div class="srs-q">\${c.q}</div>
-        <div class="srs-a" id="ans-\${c.id}">\${c.a}</div>
-        <button class="btn btn-primary" id="btn-show-\${c.id}" onclick="showAnswer(\${c.id})">Reveal</button>
-        <div class="srs-controls" id="ctrls-\${c.id}">
-          <button class="btn srs-grade" style="color:#e11d48" onclick="grade(\${c.id}, 1)">Forgot</button>
-          <button class="btn srs-grade" style="color:#d97706" onclick="grade(\${c.id}, 2)">Hard</button>
-          <button class="btn srs-grade" style="color:#059669" onclick="grade(\${c.id}, 3)">Good</button>
-          <button class="btn srs-grade" style="color:#2563eb" onclick="grade(\${c.id}, 4)">Easy</button>
+    $('due-list').innerHTML = data.batch.map(c => `
+      <div class="card srs-card" id="card-${c.id}">
+        <div class="srs-q">${c.q}</div>
+        <div class="srs-a" id="ans-${c.id}">${c.a}</div>
+        <button class="btn btn-primary" id="btn-show-${c.id}" onclick="showAnswer(${c.id})">Reveal</button>
+        <div class="srs-controls" id="ctrls-${c.id}">
+          <button class="btn srs-grade" style="color:#e11d48" onclick="grade(${c.id}, 1)">Forgot</button>
+          <button class="btn srs-grade" style="color:#d97706" onclick="grade(${c.id}, 2)">Hard</button>
+          <button class="btn srs-grade" style="color:#059669" onclick="grade(${c.id}, 3)">Good</button>
+          <button class="btn srs-grade" style="color:#2563eb" onclick="grade(${c.id}, 4)">Easy</button>
         </div>
       </div>
-    \`).join('') || '<div class="card" style="text-align:center; color:var(--muted)">All cards have been integrated.</div>';
+    `).join('') || '<div class="card" style="text-align:center; color:var(--muted)">All cards have been integrated.</div>';
   }
 
   function showAnswer(id) {
-    $(\`ans-\${id}\`).style.display = 'block';
-    $(\`ctrls-\${id}\`).style.display = 'flex';
-    $(\`btn-show-\${id}\`).style.display = 'none';
+    $(`ans-${id}`).style.display = 'block';
+    $(`ctrls-${id}`).style.display = 'flex';
+    $(`btn-show-${id}`).style.display = 'none';
   }
 
   async function grade(id, r) {
-    await fetch(\`/api/cards/\${id}/grade\`, {
+    await fetch(`/api/cards/${id}/grade`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ rating: r })
     });
-    $(\`card-\${id}\`).style.opacity = '0.3';
-    $(\`card-\${id}\`).style.pointerEvents = 'none';
+    $(`card-${id}`).style.opacity = '0.3';
+    $(`card-${id}`).style.pointerEvents = 'none';
     toast('Insight recorded');
   }
 
   async function renderCards(deck = 'all') {
-    const res = await fetch(\`/api/cards?deck=\${deck}\`);
+    const res = await fetch(`/api/cards?deck=${deck}`);
     const cards = await res.json();
-    $('card-list').innerHTML = cards.map(c => \`
+    $('card-list').innerHTML = cards.map(c => `
       <div class="card">
-        <div class="note-meta">CARD #\${c.id} — \${c.status.toUpperCase()}</div>
-        <div style="font-weight:600; font-size:1.1rem; margin-bottom:8px;">\${c.q}</div>
-        <div style="color:var(--muted)">\${c.a}</div>
-        \${c.status === 'draft' ? \`<button class="btn btn-primary" style="margin-top:16px" onclick="promote(\${c.id})">Activate</button>\` : ''}
+        <div class="note-meta">CARD #${c.id} — ${c.status.toUpperCase()}</div>
+        <div style="font-weight:600; font-size:1.1rem; margin-bottom:8px;">${c.q}</div>
+        <div style="color:var(--muted)">${c.a}</div>
+        ${c.status === 'draft' ? `<button class="btn btn-primary" style="margin-top:16px" onclick="promote(${c.id})">Activate</button>` : ''}
       </div>
-    \`).join('');
+    `).join('');
   }
 
   async function promote(id) {
-    await fetch(\`/api/cards/\${id}/promote\`, { method: 'POST' });
+    await fetch(`/api/cards/${id}/promote`, { method: 'POST' });
     renderCards('drafts');
     toast('Card activated');
   }
@@ -360,18 +360,18 @@
   }
 
   function showAddCard(id) {
-    $(\`add-card-\${id}\`).style.display = 'block';
+    $(`add-card-${id}`).style.display = 'block';
   }
 
   async function addCard(id) {
-    const q = $(\`q-\${id}\`).value;
-    const a = $(\`a-\${id}\`).value;
-    await fetch(\`/api/notes/\${id}/card\`, {
+    const q = $(`q-${id}`).value;
+    const a = $(`a-${id}`).value;
+    await fetch(`/api/notes/${id}/card`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ q, a })
     });
-    $(\`add-card-\${id}\`).style.display = 'none';
+    $(`add-card-${id}`).style.display = 'none';
     toast('Flashcard forged');
   }
 
@@ -435,7 +435,7 @@
     
     const models = ollama.models || [];
     const populate = (id, current) => {
-      $(id).innerHTML = models.map(m => \`<option value="\${m}" \${m === current ? 'selected' : ''}>\${m}</option>\`).join('') || \`<option>\${current}</option>\`;
+      $(id).innerHTML = models.map(m => `<option value="${m}" ${m === current ? 'selected' : ''}>${m}</option>`).join('') || `<option>${current}</option>`;
     };
     
     populate('set-embed-model', s.embedModel);

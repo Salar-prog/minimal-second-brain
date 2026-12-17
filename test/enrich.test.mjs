@@ -124,3 +124,41 @@ test("enrich online: capture auto-enriches, top-4 links persist, graph gets sema
   }
   clean();
 });
+
+test("enrich: embedding slower than 2 s still enriches (slow mock Ollama)", async () => {
+  clean();
+  const slowVec = () => { const v = new Float32Array(384); v[7] = 1; return Array.from(v); };
+  // /api/tags is instant; /api/embed answers after 3 s (the old 2 s abort would kill it)
+  const slowMock = http.createServer((req, res) => {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      if (req.url === "/api/tags") return res.end(JSON.stringify({ models: [{ name: "nomic-embed-text" }] }));
+      if (req.url === "/api/embed") {
+        setTimeout(() => res.end(JSON.stringify({ embedding: slowVec() })), 3000);
+        return;
+      }
+      res.statusCode = 404; res.end("{}");
+    });
+  }).listen(11439);
+  const proc = spawn("node", ["serve.mjs"], {
+    env: { ...process.env, PORT: String(PORT), DB_PATH, OLLAMA_BASE_URL: "http://127.0.0.1:11439" },
+    cwd: ROOT, stdio: "ignore",
+  });
+  try {
+    await waitForServer(`${BASE}/api/notes`);
+    assert.strictEqual((await post("/api/notes", { text: "slow enrich probe" })).status, 201);
+    let enriched;
+    const start = Date.now();
+    while (Date.now() - start < 15000) {
+      enriched = (await (await fetch(`${BASE}/api/notes/1`)).json()).enriched;
+      if (enriched === 1) break;
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    assert.strictEqual(enriched, 1, "a slow embed (3 s) still enriches the note");
+  } finally {
+    proc.kill();
+    slowMock.close();
+  }
+  clean();
+});

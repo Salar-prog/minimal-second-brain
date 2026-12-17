@@ -14,7 +14,7 @@ Local-first second brain: one Node 24 sidecar (`serve.mjs`), one portable SQLite
 ```
 serve.mjs    HTTP API + static UI + backfill loop (boot + every 15 s)
 lib/db.mjs   node:sqlite open + inline schema + cosine
-lib/ollama.mjs  Ollama client: embed/chat/status, 2 s abort, OLLAMA_BASE_URL (default :11434)
+lib/ollama.mjs  Ollama client: probes 2 s abort, embed/chat 30 s (first-time model loads), OLLAMA_BASE_URL (default :11434)
 lib/srs.mjs  FSRS via ts-fsrs — the only dependency (committed node_modules)
 lib/offline.mjs  keyword search, seeded picks, verbatim quote — no Math.random
 index.html   single-file UI, hash router (today/search/cards/graph/settings)

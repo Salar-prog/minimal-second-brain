@@ -462,11 +462,18 @@ const server = http.createServer(async (req, res) => {
       return sendJson(200, { ok: true });
     }
 
-    // GET /api/ollama — status + model picker data (spec §4)
+    // GET /api/ollama — status + model picker data (spec §4);
+    // embedReady/chatReady tell the UI which pull is missing when Ollama is up but the graph is empty
     if (method === "GET" && pathname === "/api/ollama") {
       const online = await ollama.isOnline();
       const models = (online ? (await ollama.listModels()).map((m) => m.name) : []);
-      return sendJson(200, { online, models });
+      const embedModel = getEmbedModel();
+      const chatModel = getChatModel();
+      return sendJson(200, {
+        online, models,
+        embedModel, embedReady: online && models.includes(embedModel),
+        chatModel, chatReady: online && models.includes(chatModel),
+      });
     }
 
     // Catch-all

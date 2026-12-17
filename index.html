@@ -38,6 +38,10 @@
   }
   nav a.active { color: var(--accent); }
   nav a:hover:not(.active) { color: var(--ink); }
+  .ollama-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hair); margin-left: auto; flex: none; }
+  .ollama-dot.on { background: #2e7d32; }
+  .ollama-dot.missing { background: #d99a2b; }
+  .ollama-dot.off { background: #9e9e9e; opacity: 0.5; }
   
   h1, h2, h3 { font-family: 'Instrument Serif', serif; font-weight: 400; margin: 0 0 16px; letter-spacing: -0.01em; }
   h1 { font-size: 2.5rem; }
@@ -142,6 +146,7 @@
     <a href="#/cards" id="nav-cards">Cards</a>
     <a href="#/graph" id="nav-graph">Graph</a>
     <a href="#/settings" id="nav-settings">Settings</a>
+    <span id="ollama-dot" class="ollama-dot" title="Checking Ollama…"></span>
   </div>
 </nav>
 
@@ -178,6 +183,12 @@
   <div id="settings" class="view">
     <h1>Environment</h1>
     <div class="card">
+      <div class="setting-row">
+        <div>
+          <strong>Ollama</strong>
+          <div id="ollama-hint" style="font-size: 0.75rem; color: var(--muted);">Checking…</div>
+        </div>
+      </div>
       <div class="setting-row">
         <div>
           <strong>Embed Model</strong>
@@ -235,6 +246,27 @@
   }
   window.addEventListener('hashchange', router);
   window.addEventListener('load', router);
+
+  // Ollama status dot in the header: on / missing (embed model not pulled) / off.
+  // Polls every 15 s to match the server's backfill loop, so it turns green
+  // within a cycle of `ollama pull <model>`.
+  async function pollOllamaStatus() {
+    const dot = $('ollama-dot');
+    let o;
+    try { o = await fetch('/api/ollama').then(r => r.json()); } catch { o = { online: false }; }
+    if (o.online && o.embedReady) {
+      dot.className = 'ollama-dot on';
+      dot.title = `Ollama online · ${o.embedModel} ready`;
+    } else if (o.online) {
+      dot.className = 'ollama-dot missing';
+      dot.title = `Ollama online, but ${o.embedModel} is missing — run: ollama pull ${o.embedModel}`;
+    } else {
+      dot.className = 'ollama-dot off';
+      dot.title = 'Ollama offline — keyword search still works';
+    }
+  }
+  pollOllamaStatus();
+  setInterval(pollOllamaStatus, 15000);
 
   // Capture / Universal Search
   $('capture').addEventListener('keydown', async e => {
@@ -441,6 +473,11 @@
     populate('set-embed-model', s.embedModel);
     populate('set-chat-model', s.chatModel);
     $('set-batch-size').value = s.batchSize;
+    $('ollama-hint').textContent =
+      (ollama.online && ollama.embedReady) ? `Online · ${ollama.embedModel} ready`
+      : ollama.online
+        ? `Online, but '${ollama.embedModel}' is not installed — semantic links stay empty until you run: ollama pull ${ollama.embedModel}`
+        : 'Offline — keyword search still works; semantic links backfill once Ollama is reachable';
   }
 
   async function saveSetting(key, value) {

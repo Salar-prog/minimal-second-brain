@@ -70,7 +70,7 @@ index.html   single-file UI (hash router: today / search / cards / graph / setti
    │  fetch
 serve.mjs    Node 24 sidecar: HTTP API + static UI + backfill loop (15 s)
    ├─ lib/db.mjs       node:sqlite (zero native deps), schema + cosine
-   ├─ lib/ollama.mjs   Ollama client (embed / chat / status, 2 s timeouts)
+   ├─ lib/ollama.mjs   Ollama client (embed / chat / status; probes 2 s, embed/chat 30 s)
    ├─ lib/srs.mjs      FSRS via vendored ts-fsrs
    └─ lib/offline.mjs  keyword search, seeded picks, verbatim quote (no Math.random)
 brain.db     the whole brain — one portable file

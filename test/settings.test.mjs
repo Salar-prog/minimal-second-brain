@@ -69,7 +69,11 @@ test("settings: defaults, persist, offline ollama status (Ollama down)", async (
     assert.strictEqual(s.batchSize, 7);
 
     const o = await (await fetch(`${BASE}/api/ollama`)).json();
-    assert.deepStrictEqual(o, { online: false, models: [] });
+    assert.deepStrictEqual(o, {
+      online: false, models: [],
+      embedModel: "nomic-embed-text", embedReady: false,
+      chatModel: "qwen2.5:1.5b", chatReady: false,
+    });
   } finally {
     proc.kill();
   }
@@ -116,7 +120,17 @@ test("settings: changing embedModel queues re-embed via backfill (mock Ollama)",
   const o = await (await fetch(`${BASE}/api/ollama`)).json();
   assert.strictEqual(o.online, true);
   assert.deepStrictEqual(o.models, ["nomic-embed-text", "m-x"]);
-  proc.kill();
-  mock.close();
+  try {
+    assert.strictEqual(o.embedModel, "m-x");
+    assert.strictEqual(o.embedReady, true);
+    assert.strictEqual(o.chatModel, "qwen2.5:1.5b");
+    assert.strictEqual(o.chatReady, false);
+    // point the chat model at one that exists -> ready
+    await put("/api/settings", { chatModel: "m-x" });
+    assert.strictEqual((await (await fetch(`${BASE}/api/ollama`)).json()).chatReady, true);
+  } finally {
+    proc.kill();
+    mock.close();
+  }
   clean();
 });

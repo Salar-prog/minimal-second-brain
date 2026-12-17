@@ -28,7 +28,7 @@ Gitignored local dev artifacts (`brain.db` at the repo root, `tmp/`) are not par
 
 - Tests never touch the repo's `brain.db`. Each server-spawning test file reserves its own port (18080–18088; 18090 is `verify.mjs`, 18091 is `e2e.dist.test.mjs`) and a `DB_PATH=/tmp/*.db`, passed as env to a spawned `serve.mjs`. Lib-level tests (`db`, `srs`, `offline`, `ollama`) import `lib/` directly; `db.test.mjs` uses `:memory:`.
 - Offline paths: `OLLAMA_BASE_URL=http://127.0.0.1:1` (dead port forces the offline ladder).
-- Semantic paths: in-process mock Ollama on a dedicated port (11435–11438, or `listen(0)` as `ollama.test.mjs` does, for an ephemeral port), pointed at via `OLLAMA_BASE_URL`.
+- Semantic paths: in-process mock Ollama on a dedicated port (11435–11440, or `listen(0)` as `ollama.test.mjs` does, for an ephemeral port), pointed at via `OLLAMA_BASE_URL`.
 - New tests must follow the same pattern and pass with no Ollama installed.
 
 ## Gotchas

@@ -134,3 +134,32 @@ test("settings: changing embedModel queues re-embed via backfill (mock Ollama)",
   }
   clean();
 });
+
+test("settings: Ollama tagged model names (:latest) count as ready (mock Ollama)", async () => {
+  clean();
+  // real Ollama /api/tags reports "nomic-embed-text:latest", not the bare name
+  const mock = http.createServer((req, res) => {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      if (req.url === "/api/tags") return res.end(JSON.stringify({ models: [{ name: "nomic-embed-text:latest" }] }));
+      res.statusCode = 404; res.end("{}");
+    });
+  }).listen(11440);
+  const proc = spawn("node", ["serve.mjs"], {
+    env: { ...process.env, PORT: String(PORT), DB_PATH, OLLAMA_BASE_URL: "http://127.0.0.1:11440" },
+    cwd: ROOT, stdio: "ignore",
+  });
+  try {
+    await waitForServer();
+    const o = await (await fetch(`${BASE}/api/ollama`)).json();
+    assert.strictEqual(o.online, true);
+    assert.deepStrictEqual(o.models, ["nomic-embed-text:latest"]);
+    // default settings embedModel is the untagged base name — the tag must not block readiness
+    assert.strictEqual(o.embedReady, true, "untagged default matches a :latest-tagged model");
+  } finally {
+    proc.kill();
+    mock.close();
+  }
+  clean();
+});

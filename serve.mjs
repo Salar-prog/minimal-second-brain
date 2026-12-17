@@ -469,10 +469,13 @@ const server = http.createServer(async (req, res) => {
       const models = (online ? (await ollama.listModels()).map((m) => m.name) : []);
       const embedModel = getEmbedModel();
       const chatModel = getChatModel();
+      // Ollama's /api/tags reports tagged names ("nomic-embed-text:latest") while settings
+      // store the bare name — compare on base so a freshly pulled model reads as ready
+      const has = (m) => models.includes(m) || models.some((n) => n.split(":")[0] === m);
       return sendJson(200, {
         online, models,
-        embedModel, embedReady: online && models.includes(embedModel),
-        chatModel, chatReady: online && models.includes(chatModel),
+        embedModel, embedReady: online && has(embedModel),
+        chatModel, chatReady: online && has(chatModel),
       });
     }
 

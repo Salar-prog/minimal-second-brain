@@ -14,7 +14,7 @@ one portable SQLite file, Ollama for embeddings/chat. No cloud, no API keys, no
 build step. When Ollama is down it degrades to keyword search and verbatim quotes —
 the brain still works.
 
-[▶ Watch the 60-second demo](#demo)
+[▶ Watch the 30-second demo](#demo)
 
 ## Why
 
@@ -98,7 +98,7 @@ embed-model change in Settings.
 ## Development
 
 ```sh
-node --test "test/*.test.mjs"   # 29 tests; Ollama-down + mock-Ollama suites
+node --test "test/*.test.mjs"   # 30 tests; Ollama-down + mock-Ollama suites
 node verify.mjs                 # end-to-end claims, Ollama down
 ```
 

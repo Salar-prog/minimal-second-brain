@@ -46,7 +46,7 @@ function mockOllama(port) {
       if (req.url === "/api/embed") {
         const text = JSON.parse(body || "{}").input || "";
         const seed = text.includes("apple") ? 0 : text.includes("banana") ? 1 : 2;
-        return res.end(JSON.stringify({ embedding: vec(seed) }));
+        return res.end(JSON.stringify({ embeddings: [vec(seed)] }));
       }
       res.statusCode = 404; res.end("{}");
     });
@@ -135,7 +135,7 @@ test("enrich: embedding slower than 2 s still enriches (slow mock Ollama)", asyn
     req.on("end", () => {
       if (req.url === "/api/tags") return res.end(JSON.stringify({ models: [{ name: "nomic-embed-text" }] }));
       if (req.url === "/api/embed") {
-        setTimeout(() => res.end(JSON.stringify({ embedding: slowVec() })), 3000);
+        setTimeout(() => res.end(JSON.stringify({ embeddings: [slowVec()] })), 3000);
         return;
       }
       res.statusCode = 404; res.end("{}");

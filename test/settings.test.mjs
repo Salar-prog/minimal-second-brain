@@ -45,7 +45,7 @@ function mockOllama(port) {
         const v = new Float32Array(384);
         v[0] = 1;
         v[5] = model === "m-x" ? 1 : 0; // model-distinguishable vector
-        return res.end(JSON.stringify({ embedding: Array.from(v) }));
+        return res.end(JSON.stringify({ embeddings: [Array.from(v)] }));
       }
       res.statusCode = 404; res.end("{}");
     });

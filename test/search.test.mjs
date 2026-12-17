@@ -67,7 +67,7 @@ test("search: semantic search", async () => {
     } else if (req.url === "/api/embed") {
       const qEmb = new Float32Array(384);
       qEmb[0] = 1.0; // Perfect match
-      res.end(JSON.stringify({ embedding: Array.from(qEmb) }));
+      res.end(JSON.stringify({ embeddings: [Array.from(qEmb)] }));
     }
   }).listen(11435);
 

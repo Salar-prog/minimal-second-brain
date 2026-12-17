@@ -108,7 +108,7 @@ what must stay true; `verify.mjs` checks it.
 
 ## Demo
 
-<video src="media/launch.mp4" controls muted style="max-width:100%"></video>
+![30-second demo (media/launch.gif)](media/launch.gif)
 
 ## License
 
